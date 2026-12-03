@@ -1,5 +1,6 @@
 import { DEFAULT_SNAPSHOTS, INITIAL_CHAPTERS } from '../data/initialData';
 import { Chapter, Snapshot } from '../types/journal';
+import { canManageStoryContent } from '../utils/storyOwnership';
 
 const CHAPTERS_KEY = 'sakura_chapters';
 const SNAPSHOTS_KEY = 'sakura_snapshots_custom';
@@ -82,9 +83,9 @@ export class StoryService {
     const latest = readForWrite(CHAPTERS_KEY, INITIAL_CHAPTERS);
     this.chapters = latest;
     const original = latest.find(c => c.id === updated.id);
-    if (!original || original.authorProfileId !== actor) return null;
+    if (!original || !canManageStoryContent(original.authorProfileId, actor)) return null;
     if (!sameItem(expected, original)) throw new Error('Chapter changed in another tab. Reopen it before editing.');
-    const chapter = structuredClone({ ...updated, authorProfileId: original.authorProfileId });
+    const chapter = structuredClone({ ...updated, authorProfileId: actor });
     this.commitChapters(latest.map(c => c.id === chapter.id ? chapter : c));
     return structuredClone(chapter);
   }
@@ -94,7 +95,7 @@ export class StoryService {
     const latest = readForWrite(CHAPTERS_KEY, INITIAL_CHAPTERS);
     this.chapters = latest;
     const original = latest.find(c => c.id === id);
-    if (!original || original.authorProfileId !== actor) return false;
+    if (!original || !canManageStoryContent(original.authorProfileId, actor)) return false;
     if (!sameItem(expected, original)) throw new Error('Chapter changed in another tab. Reopen it before deleting.');
     this.commitChapters(latest.filter(c => c.id !== id));
     return true;
@@ -114,9 +115,9 @@ export class StoryService {
     const latest = readForWrite(SNAPSHOTS_KEY, DEFAULT_SNAPSHOTS);
     this.snapshots = latest;
     const original = latest.find(s => s.id === updated.id);
-    if (!original || original.authorProfileId !== actor) return null;
+    if (!original || !canManageStoryContent(original.authorProfileId, actor)) return null;
     if (!sameItem(expected, original)) throw new Error('Snapshot changed in another tab. Reopen it before editing.');
-    const snapshot = structuredClone({ ...updated, authorProfileId: original.authorProfileId });
+    const snapshot = structuredClone({ ...updated, authorProfileId: actor });
     this.commitSnapshots(latest.map(s => s.id === snapshot.id ? snapshot : s));
     return structuredClone(snapshot);
   }
@@ -126,7 +127,7 @@ export class StoryService {
     const latest = readForWrite(SNAPSHOTS_KEY, DEFAULT_SNAPSHOTS);
     this.snapshots = latest;
     const original = latest.find(s => s.id === id);
-    if (!original || original.authorProfileId !== actor) return false;
+    if (!original || !canManageStoryContent(original.authorProfileId, actor)) return false;
     if (!sameItem(expected, original)) throw new Error('Snapshot changed in another tab. Reopen it before deleting.');
     this.commitSnapshots(latest.filter(s => s.id !== id));
     return true;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Chapter, Profile } from '../types/journal';
+import { canManageStoryContent } from '../utils/storyOwnership';
 
 interface ChaptersSectionProps {
   chapters: Chapter[];
@@ -127,7 +128,7 @@ export const ChaptersSection: React.FC<ChaptersSectionProps> = ({
                       Read our story <span aria-hidden="true">→</span>
                     </span>
 
-                    {ch.authorProfileId === currentUser && <div className="chapter-card-actions" onClick={(e) => e.stopPropagation()}>
+                    {canManageStoryContent(ch.authorProfileId, currentUser) && <div className="chapter-card-actions" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         className="btn-chapter-action"

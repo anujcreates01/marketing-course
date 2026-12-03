@@ -19,8 +19,6 @@ test('legacy chapters and snapshots remain unattributed while both authors share
     assert.equal(service.getChapters().length, 3);
     assert.equal(service.getChapters()[0].authorProfileId, undefined);
     assert.equal(service.getSnapshots()[0].authorProfileId, undefined);
-    assert.equal(service.deleteChapter(1, 0), false);
-    assert.equal(service.deleteSnapshot('old', 1), false);
 
     const first = service.addChapter({ title: 'Nomita', subtitle: '', body: 'Story' }, 0);
     const second = service.addChapter({ title: 'Shizuka', subtitle: '', body: 'Story' }, 1);
@@ -59,8 +57,8 @@ test('deep copies prevent chapter and snapshot ownership mutation through return
     const service = new StoryService();
     service.getChapters()[0].authorProfileId = 0;
     service.getSnapshots()[0].authorProfileId = 1;
-    assert.equal(service.deleteChapter(1, 0), false);
-    assert.equal(service.deleteSnapshot('default-0', 1), false);
+    assert.equal(service.getChapters()[0].authorProfileId, undefined);
+    assert.equal(service.getSnapshots()[0].authorProfileId, undefined);
 
     const chapter = service.addChapter({ title: 'Owned', subtitle: '', body: 'Story', images: [{ id: 'photo', src: 'original' }] }, 0);
     chapter.authorProfileId = 1;

@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Profile, Snapshot } from '../types/journal';
 import { storyService } from '../services/supabaseStoryService';
+import { canManageStoryContent } from '../utils/storyOwnership';
 
 interface GallerySectionProps {
   profiles: Profile[];
@@ -78,7 +79,8 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
 
   // Click on photo directly to replace image if no custom image
   const handlePolaroidClick = (id: string) => {
-    if (snapshots.find((s) => s.id === id)?.authorProfileId !== currentUser) {
+    const target = snapshots.find((s) => s.id === id);
+    if (!target || !canManageStoryContent(target.authorProfileId, currentUser)) {
       openAddSnapshot();
       return;
     }
@@ -89,7 +91,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
   const handleReplaceFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     const original = snapshots.find((s) => s.id === activeReplaceId);
-    if (!file || !activeReplaceId || original?.authorProfileId !== currentUser) return;
+    if (!file || !activeReplaceId || !original || !canManageStoryContent(original.authorProfileId, currentUser)) return;
     if (!file.type.startsWith('image/')) {
       onShowToast('Please select a valid image file.');
       return;
@@ -101,7 +103,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
     reader.onload = async () => {
       if (session !== fileSessionRef.current || activeProfileRef.current !== profileId) return;
       const result = reader.result as string;
-      if (original.id !== targetId || original.authorProfileId !== profileId) return;
+      if (original.id !== targetId || !canManageStoryContent(original.authorProfileId, profileId)) return;
       try {
         if (!await storyService.updateSnapshot({ ...original, image: result }, profileId, original)) return;
         setSnapshots(storyService.getSnapshots());
@@ -174,7 +176,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
 
   // Edit Snapshot Handlers
   const handleStartEditSnapshot = (snap: Snapshot) => {
-    if (snap.authorProfileId !== currentUser) return;
+    if (!canManageStoryContent(snap.authorProfileId, currentUser)) return;
     fileSessionRef.current += 1;
     setEditingSnapshot(snap);
     setEditImage(snap.image || '');
@@ -203,7 +205,8 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
   const handleSaveEditSnapshot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingRef.current) return;
-    if (!editingSnapshot || snapshots.find((s) => s.id === editingSnapshot.id)?.authorProfileId !== currentUser) return;
+    const current = editingSnapshot && snapshots.find((s) => s.id === editingSnapshot.id);
+    if (!editingSnapshot || !current || !canManageStoryContent(current.authorProfileId, currentUser)) return;
 
     savingRef.current = true;
     try {
@@ -221,7 +224,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
   const handleDeleteSnapshot = async (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     const target = snapshots.find((s) => s.id === id);
-    if (!target || target.authorProfileId !== currentUser) return;
+    if (!target || !canManageStoryContent(target.authorProfileId, currentUser)) return;
     const label = target?.caption ? `"${target.caption}"` : 'this snapshot';
     if (window.confirm(`Delete ${label}?`)) {
       try {
@@ -287,7 +290,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
                   }
                 >
                   {/* Action Icons: Edit & Delete */}
-                  {p.authorProfileId === currentUser && <div className="polaroid-actions-overlay" onClick={(e) => e.stopPropagation()}>
+                  {canManageStoryContent(p.authorProfileId, currentUser) && <div className="polaroid-actions-overlay" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
                       className="polaroid-action-btn edit-btn"
@@ -347,7 +350,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
                     onClick={() => {
                       if (hasCustomSrc && onOpenLightbox) {
                         onOpenLightbox(p.image, p.caption);
-                      } else if (p.authorProfileId === currentUser) {
+                      } else if (canManageStoryContent(p.authorProfileId, currentUser)) {
                         handleStartEditSnapshot(p);
                       }
                     }}

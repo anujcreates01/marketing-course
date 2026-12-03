@@ -17,6 +17,7 @@ import { JournalApp } from './components/JournalApp';
 import { Footer } from './components/Footer';
 import { LightboxModal } from './components/LightboxModal';
 import { Toast } from './components/Toast';
+import { canManageStoryContent } from './utils/storyOwnership';
 
 export default function App() {
   const [authState, setAuthState] = useState<'locked' | 'profile_picker' | 'unlocked'>('locked');
@@ -350,8 +351,8 @@ export default function App() {
         chapter={selectedChapter}
         authorName={selectedChapter?.authorProfileId === undefined ? undefined : profiles[selectedChapter.authorProfileId]?.name}
         onClose={() => setSelectedChapter(null)}
-        onEditChapter={selectedChapter?.authorProfileId === currentUser ? (ch) => setEditingChapter(ch) : undefined}
-        onDeleteChapter={selectedChapter?.authorProfileId === currentUser ? handleDeleteChapter : undefined}
+        onEditChapter={selectedChapter && canManageStoryContent(selectedChapter.authorProfileId, currentUser) ? (ch) => setEditingChapter(ch) : undefined}
+        onDeleteChapter={selectedChapter && canManageStoryContent(selectedChapter.authorProfileId, currentUser) ? handleDeleteChapter : undefined}
         onOpenLightbox={(src, caption) => setLightboxImage({ src, caption })}
       />
 
@@ -365,8 +366,8 @@ export default function App() {
       />
 
       <EditChapterModal
-        isOpen={Boolean(editingChapter && editingChapter.authorProfileId === currentUser)}
-        chapter={editingChapter?.authorProfileId === currentUser ? editingChapter : null}
+        isOpen={Boolean(editingChapter && canManageStoryContent(editingChapter.authorProfileId, currentUser))}
+        chapter={editingChapter && canManageStoryContent(editingChapter.authorProfileId, currentUser) ? editingChapter : null}
         onClose={() => setEditingChapter(null)}
         onSaveChapter={handleUpdateChapter}
         onDeleteChapter={handleDeleteChapter}

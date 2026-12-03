@@ -1,6 +1,8 @@
 import { DEFAULT_SNAPSHOTS, INITIAL_CHAPTERS } from '../data/initialData';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../lib/supabase';
 import type { AudioItem, Chapter, ChapterPhoto, Snapshot } from '../types/journal';
+import { canManageStoryContent } from '../utils/storyOwnership';
 import { removeMediaPaths, resolveMediaSource, storeMediaSource } from './supabaseMedia';
 
 type Row = Record<string, any>;
@@ -13,6 +15,8 @@ export class SupabaseStoryService {
   private loadSequence = 0;
   private appliedLoad = 0;
 
+  constructor(private readonly client: () => SupabaseClient = getSupabaseClient) {}
+
   getChapters(): Chapter[] { return structuredClone(this.chapters); }
   getSnapshots(): Snapshot[] { return structuredClone(this.snapshots); }
   subscribe(listener: () => void): () => void {
@@ -23,7 +27,7 @@ export class SupabaseStoryService {
 
   async load(): Promise<void> {
     const request = ++this.loadSequence;
-    const db = getSupabaseClient();
+    const db = this.client();
     const results = await Promise.all([
       db.from('chapters').select('*'), db.from('chapter_media').select('*'), db.from('snapshots').select('*'),
     ]);
@@ -70,7 +74,7 @@ export class SupabaseStoryService {
   }
 
   private async saveChapterMedia(id: number, actor: number | null, chapter: Chapter): Promise<void> {
-    const db = getSupabaseClient();
+    const db = this.client();
     const oldResult = await db.from('chapter_media').select('*').eq('chapter_id', id);
     if (oldResult.error) throw oldResult.error;
     const oldRows = (oldResult.data ?? []) as Row[];
@@ -85,7 +89,7 @@ export class SupabaseStoryService {
         if (photo.storagePath && !old) throw new Error('Chapter photo does not belong to this chapter.');
         const source = await storeMediaSource(photo.src, `chapters/${id}`, old?.storage_path);
         if (source.uploadedPath) uploaded.push(source.uploadedPath);
-        rows.push({ id: old?.id ?? crypto.randomUUID(), chapter_id: id, author_profile_id: actor,
+        rows.push({ id: old?.id ?? crypto.randomUUID(), chapter_id: id, author_profile_id: old ? old.author_profile_id : actor,
           media_type: 'image', storage_path: source.storagePath, static_src: source.staticSrc,
           mime_type: source.mimeType ?? old?.mime_type ?? null, sort_index: index,
           caption: photo.caption ?? '', is_cover: Boolean(photo.isCover), original_name: null, duration: null });
@@ -96,7 +100,7 @@ export class SupabaseStoryService {
         if (audio.storagePath && !old) throw new Error('Chapter audio does not belong to this chapter.');
         const source = await storeMediaSource(audio.blob ?? audio.src, `chapters/${id}`, old?.storage_path, audio.mimeType);
         if (source.uploadedPath) uploaded.push(source.uploadedPath);
-        rows.push({ id: old?.id ?? crypto.randomUUID(), chapter_id: id, author_profile_id: actor,
+        rows.push({ id: old?.id ?? crypto.randomUUID(), chapter_id: id, author_profile_id: old ? old.author_profile_id : actor,
           media_type: 'audio', storage_path: source.storagePath, static_src: source.staticSrc,
           mime_type: source.mimeType ?? old?.mime_type ?? null, sort_index: photos.length + index,
           caption: '', is_cover: false, original_name: audio.name, duration: audio.duration ?? null });
@@ -121,7 +125,7 @@ export class SupabaseStoryService {
   }
 
   async addChapter(data: Omit<Chapter, 'id'>, actor: number): Promise<Chapter> {
-    const db = getSupabaseClient();
+    const db = this.client();
     const result = await db.from('chapters').insert({
       author_profile_id: actor, title: data.title, subtitle: data.subtitle, body: data.body,
       cover_index: data.coverIndex ?? 0, story_date: data.date ?? null, is_custom: true,
@@ -136,12 +140,13 @@ export class SupabaseStoryService {
 
   async updateChapter(chapter: Chapter, actor: number, original?: Chapter): Promise<Chapter | null> {
     const existing = this.chapters.find(item => item.id === chapter.id);
-    if (!existing || existing.authorProfileId !== actor) return null;
+    if (!existing || !canManageStoryContent(existing.authorProfileId, actor)) return null;
     if (original?.updatedAt && original.updatedAt !== existing.updatedAt) throw new Error('Chapter changed on another device. Reopen it before editing.');
-    const db = getSupabaseClient();
-    let query = db.from('chapters').update({ title: chapter.title, subtitle: chapter.subtitle,
+    const db = this.client();
+    let query = db.from('chapters').update({ author_profile_id: actor, title: chapter.title, subtitle: chapter.subtitle,
       body: chapter.body, cover_index: chapter.coverIndex ?? 0, story_date: chapter.date ?? null,
-    }).eq('id', chapter.id).eq('author_profile_id', actor);
+    }).eq('id', chapter.id);
+    query = existing.authorProfileId === undefined ? query.is('author_profile_id', null) : query.eq('author_profile_id', actor);
     if (original?.updatedAt) query = query.eq('updated_at', original.updatedAt);
     const result = await query.select('id');
     if (result.error) throw result.error;
@@ -153,11 +158,12 @@ export class SupabaseStoryService {
 
   async deleteChapter(id: number, actor: number, original?: Chapter): Promise<boolean> {
     const existing = this.chapters.find(item => item.id === id);
-    if (!existing || existing.authorProfileId !== actor) return false;
-    const db = getSupabaseClient();
+    if (!existing || !canManageStoryContent(existing.authorProfileId, actor)) return false;
+    const db = this.client();
     const media = await db.from('chapter_media').select('storage_path').eq('chapter_id', id);
     if (media.error) throw media.error;
-    let query = db.from('chapters').delete().eq('id', id).eq('author_profile_id', actor);
+    let query = db.from('chapters').delete().eq('id', id);
+    query = existing.authorProfileId === undefined ? query.is('author_profile_id', null) : query.eq('author_profile_id', actor);
     if (original?.updatedAt) query = query.eq('updated_at', original.updatedAt);
     const result = await query.select('id');
     if (result.error) throw result.error;
@@ -170,7 +176,7 @@ export class SupabaseStoryService {
   async addSnapshot(data: Snapshot, actor: number): Promise<Snapshot | null> {
     if (data.authorProfileId !== undefined && data.authorProfileId !== actor) return null;
     const source = await storeMediaSource(data.image, `snapshots/${data.id}`);
-    const result = await getSupabaseClient().from('snapshots').insert({ id: data.id, author_profile_id: actor,
+    const result = await this.client().from('snapshots').insert({ id: data.id, author_profile_id: actor,
       storage_path: source.storagePath, static_src: source.staticSrc, caption: data.caption,
       tilt: data.tilt, animation_delay: data.delay, is_custom: true,
     }).select('id');
@@ -184,14 +190,15 @@ export class SupabaseStoryService {
 
   async updateSnapshot(data: Snapshot, actor: number, original?: Snapshot): Promise<Snapshot | null> {
     const existing = this.snapshots.find(item => item.id === data.id);
-    if (!existing || existing.authorProfileId !== actor) return null;
+    if (!existing || !canManageStoryContent(existing.authorProfileId, actor)) return null;
     // Signed URLs rotate on reload; the Storage path is the stable media identity.
     const changedImage = data.image !== existing.image &&
       (data.image === '' || data.image.startsWith('data:') || !data.storagePath || data.storagePath !== existing.storagePath);
     const source = changedImage ? await storeMediaSource(data.image, `snapshots/${data.id}`) : null;
-    const changes: Row = { caption: data.caption, tilt: data.tilt, animation_delay: data.delay };
+    const changes: Row = { author_profile_id: actor, caption: data.caption, tilt: data.tilt, animation_delay: data.delay };
     if (source) { changes.storage_path = source.storagePath; changes.static_src = source.staticSrc; }
-    let query = getSupabaseClient().from('snapshots').update(changes).eq('id', data.id).eq('author_profile_id', actor);
+    let query = this.client().from('snapshots').update(changes).eq('id', data.id);
+    query = existing.authorProfileId === undefined ? query.is('author_profile_id', null) : query.eq('author_profile_id', actor);
     if (original?.updatedAt) query = query.eq('updated_at', original.updatedAt);
     const result = await query.select('id');
     if (result.error || !result.data?.length) {
@@ -205,8 +212,9 @@ export class SupabaseStoryService {
 
   async deleteSnapshot(id: string, actor: number, original?: Snapshot): Promise<boolean> {
     const existing = this.snapshots.find(item => item.id === id);
-    if (!existing || existing.authorProfileId !== actor) return false;
-    let query = getSupabaseClient().from('snapshots').delete().eq('id', id).eq('author_profile_id', actor);
+    if (!existing || !canManageStoryContent(existing.authorProfileId, actor)) return false;
+    let query = this.client().from('snapshots').delete().eq('id', id);
+    query = existing.authorProfileId === undefined ? query.is('author_profile_id', null) : query.eq('author_profile_id', actor);
     if (original?.updatedAt) query = query.eq('updated_at', original.updatedAt);
     const result = await query.select('id');
     if (result.error) throw result.error;
@@ -218,7 +226,7 @@ export class SupabaseStoryService {
 
   async restoreDefaultSnapshots(): Promise<boolean> {
     if (this.snapshots.length) return false;
-    const result = await getSupabaseClient().from('snapshots').upsert(DEFAULT_SNAPSHOTS.map(item => ({
+    const result = await this.client().from('snapshots').upsert(DEFAULT_SNAPSHOTS.map(item => ({
       id: item.id, author_profile_id: null, static_src: item.image, caption: item.caption,
       tilt: item.tilt, animation_delay: item.delay, is_custom: false,
     })), { onConflict: 'id', ignoreDuplicates: true });
@@ -244,10 +252,10 @@ export class SupabaseStoryService {
           const digest = await crypto.subtle.digest('SHA-256', bytes);
           const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
           const importKey = `legacy-browser-chapter-${item.id}-${fingerprint}`;
-          const existing = await getSupabaseClient().from('chapters').select('id').eq('import_key', importKey).maybeSingle();
+          const existing = await this.client().from('chapters').select('id').eq('import_key', importKey).maybeSingle();
           if (existing.error) throw existing.error;
           if (existing.data) {
-            const media = await getSupabaseClient().from('chapter_media').select('id').eq('chapter_id', existing.data.id);
+            const media = await this.client().from('chapter_media').select('id').eq('chapter_id', existing.data.id);
             if (media.error) throw media.error;
             const expectedMedia = (item.images?.length || (item.image ? 1 : 0)) +
               (item.audios?.length || (item.audio ? 1 : 0));
@@ -258,7 +266,7 @@ export class SupabaseStoryService {
             continue;
           }
           const author = item.authorProfileId === 0 || item.authorProfileId === 1 ? item.authorProfileId : null;
-          const result = await getSupabaseClient().from('chapters').insert({ import_key: importKey,
+          const result = await this.client().from('chapters').insert({ import_key: importKey,
             author_profile_id: author, title: item.title, subtitle: item.subtitle ?? '', body: item.body ?? '',
             cover_index: item.coverIndex ?? 0, story_date: item.date ?? null, is_custom: Boolean(item.isCustom),
           }).select('id').single();
@@ -267,12 +275,12 @@ export class SupabaseStoryService {
         } else {
           const item = value as Snapshot;
           if (DEFAULT_SNAPSHOTS.some(defaultItem => defaultItem.id === item.id)) continue;
-          const existing = await getSupabaseClient().from('snapshots').select('id').eq('id', item.id).maybeSingle();
+          const existing = await this.client().from('snapshots').select('id').eq('id', item.id).maybeSingle();
           if (existing.error) throw existing.error;
           if (existing.data) continue;
           const author = item.authorProfileId === 0 || item.authorProfileId === 1 ? item.authorProfileId : null;
           const source = await storeMediaSource(item.image ?? '', `snapshots/${item.id}`);
-          const result = await getSupabaseClient().from('snapshots').insert({ id: item.id,
+          const result = await this.client().from('snapshots').insert({ id: item.id,
             author_profile_id: author, storage_path: source.storagePath, static_src: source.staticSrc,
             caption: item.caption, tilt: item.tilt, animation_delay: item.delay, is_custom: Boolean(item.isCustom),
           });
@@ -286,7 +294,7 @@ export class SupabaseStoryService {
 
   startRealtime(): () => void {
     if (this.realtimeCleanup) return this.realtimeCleanup;
-    const db = getSupabaseClient();
+    const db = this.client();
     const refresh = () => { void this.load().catch(error => console.error('Story refresh failed:', error)); };
     const channel = db.channel('sakura-chapter-snapshot-updates')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chapters' }, refresh)
