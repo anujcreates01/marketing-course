@@ -12,9 +12,26 @@ export function getSupabaseClient(): SupabaseClient {
     throw new Error('Supabase project URL does not match the approved marketing-course project.');
   }
   client ??= createClient(url, key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    auth: { persistSession: false, autoRefreshToken: true, detectSessionInUrl: false },
   });
   return client;
+}
+
+export function clearLegacyStoredAuthSession(): void {
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  if (!url) return;
+  let hostname: string;
+  try { hostname = new URL(url).hostname; }
+  catch { return; }
+  if (hostname !== 'oiuyckogfrrfrheuueyl.supabase.co') return;
+  const storageKey = `sb-${hostname.split('.')[0]}-auth-token`;
+  for (const storageName of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      globalThis[storageName]?.removeItem(storageKey);
+    } catch {
+      // Storage can be unavailable; the current Auth client never reads it.
+    }
+  }
 }
 
 export function getSharedAuthEmail(): string {

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Post, Profile, JournalTab, Chapter, MediaItem, AudioItem } from './types/journal';
 import { journalService } from './services/supabaseJournalService';
 import { storyService } from './services/supabaseStoryService';
-import { getSharedAuthEmail, getSupabaseClient } from './lib/supabase';
+import { clearLegacyStoredAuthSession, getSharedAuthEmail, getSupabaseClient } from './lib/supabase';
 import { PasswordGate } from './components/PasswordGate';
 import { ProfilePicker } from './components/ProfilePicker';
 import { ParticleLayer } from './components/ParticleLayer';
@@ -51,17 +51,8 @@ export default function App() {
   }), []);
 
   useEffect(() => {
-    let active = true;
-    void getSupabaseClient().auth.getSession().then(async ({ data, error }) => {
-      if (error || !data.session || !active) return;
-      await Promise.all([journalService.load(), storyService.load()]);
-      if (!active) return;
-      setAuthState('profile_picker');
-      realtimeCleanupRef.current = [journalService.startRealtime(() => {}), storyService.startRealtime()];
-      try { await storyService.importLocalData(); }
-      catch (importError) { console.error('Legacy browser import failed:', importError); showToast('Some local stories could not be imported. They remain in this browser.'); }
-    }).catch(error => console.error('Session restore failed:', error));
-    return () => { active = false; realtimeCleanupRef.current.forEach(cleanup => cleanup()); realtimeCleanupRef.current = []; };
+    clearLegacyStoredAuthSession();
+    return () => { realtimeCleanupRef.current.forEach(cleanup => cleanup()); realtimeCleanupRef.current = []; };
   }, []);
 
   const showToast = (msg: string) => {
