@@ -34,14 +34,15 @@ export const JournalSettings: React.FC<JournalSettingsProps> = ({
           <button className="jf-btn" type="button" onClick={onSwitchProfile}>
             Switch profile
           </button>
-          <a
+          <button
             className="jf-btn"
-            href="/our_story_sakura_sunset_export.zip"
-            download="our_story_sakura_sunset_export.zip"
+            type="button"
+            disabled
+            title="The earlier project ZIP is archived outside the deployed site"
             style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
           >
             ⬇ Export Project (ZIP)
-          </a>
+          </button>
           <button className="jf-btn-primary" type="button" onClick={onLogout}>
             Lock & log out
           </button>
@@ -58,7 +59,7 @@ export const JournalSettings: React.FC<JournalSettingsProps> = ({
           Privacy and data
         </h4>
         <p className="jf-intro">
-          Journal, chapter, snapshot, and media changes are saved to Supabase. Display profile controls are not person-level security. Separate Auth identities and server-enforced ownership are required for secure individual access. The downloadable ZIP is the existing earlier export.
+          Journal, chapter, snapshot, and media changes are saved to Supabase. Display profile controls are not person-level security. Separate Auth identities and server-enforced ownership are required for secure individual access. The earlier project ZIP is archived outside the deployed site.
         </p>
       </div>
     </div>
