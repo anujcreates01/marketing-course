@@ -1,0 +1,6 @@
+{
+  "name": "Marketing Course",
+  "description": "A private journal and story web application featuring the Sakura Sunset aesthetic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
