@@ -32,6 +32,8 @@ export interface AudioItem {
   src: string;
   name: string;
   duration?: string;
+  blob?: Blob; // Pending local binary; never written to database.
+  mimeType?: string;
   authorProfileId?: number;
   mediaId?: string;
   storagePath?: string;

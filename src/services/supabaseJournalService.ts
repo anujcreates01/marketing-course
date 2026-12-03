@@ -157,7 +157,7 @@ export class SupabaseJournalService {
       if (audio) {
         const old = audio.mediaId ? oldById.get(audio.mediaId) : undefined;
         if (audio.storagePath && !old) throw new Error('Audio does not belong to this post.');
-        const stored = await storeMediaSource(audio.src, `posts/${postId}`, old?.storage_path);
+        const stored = await storeMediaSource(audio.blob ?? audio.src, `posts/${postId}`, old?.storage_path, audio.mimeType);
         if (stored.uploadedPath) uploaded.push(stored.uploadedPath);
         rows.push({ id: old?.id ?? crypto.randomUUID(), post_id: postId, author_profile_id: actor,
           media_type: 'audio', storage_path: stored.storagePath, static_src: stored.staticSrc,
@@ -259,7 +259,7 @@ export class SupabaseJournalService {
     try {
       const image = media ? await storeMediaSource(media, `comments/${postId}`) : null;
       if (image?.uploadedPath) uploaded.push(image.uploadedPath);
-      const sound = audio ? await storeMediaSource(audio.src, `comments/${postId}`, audio.storagePath) : null;
+      const sound = audio ? await storeMediaSource(audio.blob ?? audio.src, `comments/${postId}`, audio.storagePath, audio.mimeType) : null;
       if (sound?.uploadedPath) uploaded.push(sound.uploadedPath);
       const result = await this.getDb().from('comments').insert({
         post_id: postId, author_profile_id: actor, parent_comment_id: replyToId ?? null,
@@ -284,7 +284,7 @@ export class SupabaseJournalService {
     try {
     const image = media === undefined ? null : media ? await storeMediaSource(media, `comments/${postId}`, comment.mediaPath) : null;
     if (image?.uploadedPath) uploaded.push(image.uploadedPath);
-    const sound = audio === undefined ? null : audio ? await storeMediaSource(audio.src, `comments/${postId}`, audio.storagePath) : null;
+    const sound = audio === undefined ? null : audio ? await storeMediaSource(audio.blob ?? audio.src, `comments/${postId}`, audio.storagePath, audio.mimeType) : null;
     if (sound?.uploadedPath) uploaded.push(sound.uploadedPath);
     const changes: Row = { text };
     if (media !== undefined) changes.image_path = image?.storagePath ?? null;

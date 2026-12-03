@@ -3,6 +3,9 @@ import { Post, Profile, CommentItem, AudioItem } from '../types/journal';
 import { UserAvatar } from './UserAvatar';
 import { LikeIcon, SaveIcon } from './JournalIcons';
 import { formatDate, renderMarkdown } from '../utils/formatters';
+import { useAudioRecorder } from '../hooks/useAudioRecorder';
+import { useAudioUrls } from '../hooks/useAudioUrls';
+import { AUDIO_FILE_ACCEPT, createUploadedAudio, formatAudioSeconds, releaseAudio, validateAudioFile } from '../utils/audioMedia';
 
 interface JournalPostViewProps {
   post: Post;
@@ -61,8 +64,8 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
   const [commentText, setCommentText] = useState('');
   const [commentImage, setCommentImage] = useState<string | null>(null);
   const [commentAudio, setCommentAudio] = useState<AudioItem | null>(null);
-  const [isCommentRecording, setIsCommentRecording] = useState(false);
-  const [commentRecordingSeconds, setCommentRecordingSeconds] = useState(0);
+  const { isRecording: isCommentRecording, recordingSeconds: commentRecordingSeconds, start, stop, cancel } = useAudioRecorder(onShowToast);
+  const { track, release, isActive } = useAudioUrls();
 
   const [replyToId, setReplyToId] = useState<number | null>(null);
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
@@ -70,116 +73,28 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioFileInputRef = useRef<HTMLInputElement>(null);
   const commentTextareaRef = useRef<HTMLTextAreaElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const recordTimerRef = useRef<number | null>(null);
   const commentSavingRef = useRef(false);
 
-  const formatSeconds = (sec: number) => {
-    const mins = Math.floor(sec / 60);
-    const remainingSecs = sec % 60;
-    return `${mins}:${remainingSecs < 10 ? '0' : ''}${remainingSecs}`;
+  const formatSeconds = formatAudioSeconds;
+  const startCommentVoiceRecording = () => {
+    void start(duration => `Voice Thought (${duration})`, item => setCommentAudio(previous => { release(previous); return track(item); }), 'Voice recorded for your thought! 🎙');
   };
+  const stopCommentVoiceRecording = stop;
+  const cancelCommentVoiceRecording = () => { cancel(); onShowToast('Voice recording cancelled.'); };
 
-  const startCommentVoiceRecording = async () => {
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        onShowToast('Voice recording is not supported in this browser.');
-        return;
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      audioChunksRef.current = [];
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
-      };
-
-      mediaRecorder.onstop = () => {
-        const mimeType = mediaRecorder.mimeType || 'audio/webm';
-        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64Audio = reader.result as string;
-          const durationStr = formatSeconds(commentRecordingSeconds);
-          setCommentAudio({
-            src: base64Audio,
-            name: `Voice Thought (${durationStr || '0:05'})`,
-            duration: durationStr,
-          });
-          onShowToast('Voice recorded for your thought! 🎙');
-        };
-        reader.readAsDataURL(audioBlob);
-        stream.getTracks().forEach((track) => track.stop());
-      };
-
-      mediaRecorder.start();
-      setIsCommentRecording(true);
-      setCommentRecordingSeconds(0);
-      if (recordTimerRef.current) clearInterval(recordTimerRef.current);
-      recordTimerRef.current = window.setInterval(() => {
-        setCommentRecordingSeconds((prev) => prev + 1);
-      }, 1000);
-      onShowToast('Recording voice thought... 🎙');
-    } catch (err) {
-      console.error('Audio recording error:', err);
-      onShowToast('Microphone access was denied or unavailable.');
-    }
-  };
-
-  const stopCommentVoiceRecording = () => {
-    if (mediaRecorderRef.current && isCommentRecording) {
-      mediaRecorderRef.current.stop();
-      setIsCommentRecording(false);
-      if (recordTimerRef.current) {
-        clearInterval(recordTimerRef.current);
-        recordTimerRef.current = null;
-      }
-    }
-  };
-
-  const cancelCommentVoiceRecording = () => {
-    if (mediaRecorderRef.current && isCommentRecording) {
-      audioChunksRef.current = [];
-      try {
-        mediaRecorderRef.current.stop();
-      } catch (_) {}
-      setIsCommentRecording(false);
-      if (recordTimerRef.current) {
-        clearInterval(recordTimerRef.current);
-        recordTimerRef.current = null;
-      }
-      onShowToast('Voice recording cancelled.');
-    }
-  };
-
-  const handleAudioFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAudioFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    if (!file.type.startsWith('audio/') && !/\.(mp3|wav|m4a|ogg|aac|flac|webm)$/i.test(file.name)) {
-      onShowToast('Please select a valid audio file (.mp3, .wav, .m4a, etc.).');
-      return;
-    }
-
-    if (file.size > 25 * 1024 * 1024) {
-      onShowToast('Audio file size should be under 25MB for preview.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setCommentAudio({
-        src: String(reader.result),
-        name: file.name,
-      });
-      onShowToast(`Audio "${file.name}" attached to thought! 🎵`);
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    const error = validateAudioFile(file);
+    if (error) { onShowToast(error); return; }
+    try {
+      const item = await createUploadedAudio(file);
+      if (!isActive()) { releaseAudio(item); return; }
+      setCommentAudio(previous => { release(previous); return track(item); });
+      onShowToast(`Audio "${file.name}" attached to thought! 🎵`);
+      if (!item.duration) onShowToast('Audio attached, but this browser may not support playback of its codec.');
+    } catch (failure) { onShowToast(failure instanceof Error ? failure.message : 'Audio could not be attached.'); }
   };
 
   const handleImageAttach = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -223,7 +138,7 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
 
     setCommentText('');
     setCommentImage(null);
-    setCommentAudio(null);
+    setCommentAudio(previous => { release(previous); return null; });
     } finally { commentSavingRef.current = false; }
   };
 
@@ -240,7 +155,7 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
     setReplyToId(null);
     setCommentText(comment.text);
     setCommentImage(comment.media || null);
-    setCommentAudio(comment.audio || null);
+    setCommentAudio(previous => { release(previous); return comment.audio || null; });
     setTimeout(() => {
       commentTextareaRef.current?.focus();
     }, 50);
@@ -251,7 +166,7 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
     setEditingCommentId(null);
     setCommentText('');
     setCommentImage(null);
-    setCommentAudio(null);
+    setCommentAudio(previous => { release(previous); return null; });
   };
 
   const renderCommentItem = (c: CommentItem, level = 0): React.ReactNode => {
@@ -702,7 +617,7 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
                 className="jf-textlink"
                 type="button"
                 style={{ color: '#C93C78', fontSize: '12px', flexShrink: 0 }}
-                onClick={() => setCommentAudio(null)}
+                onClick={() => setCommentAudio(previous => { release(previous); return null; })}
               >
                 Remove
               </button>
@@ -790,7 +705,7 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
               type="file"
               id="jfCommentAudioFile"
               ref={audioFileInputRef}
-              accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.webm"
+              accept={AUDIO_FILE_ACCEPT}
               style={{ display: 'none' }}
               onChange={handleAudioFilesSelected}
             />

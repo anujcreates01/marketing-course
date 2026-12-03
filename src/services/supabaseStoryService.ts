@@ -94,7 +94,7 @@ export class SupabaseStoryService {
       for (const [index, audio] of audioItems.entries()) {
         const old = audio.mediaId ? oldById.get(audio.mediaId) : undefined;
         if (audio.storagePath && !old) throw new Error('Chapter audio does not belong to this chapter.');
-        const source = await storeMediaSource(audio.src, `chapters/${id}`, old?.storage_path);
+        const source = await storeMediaSource(audio.blob ?? audio.src, `chapters/${id}`, old?.storage_path, audio.mimeType);
         if (source.uploadedPath) uploaded.push(source.uploadedPath);
         rows.push({ id: old?.id ?? crypto.randomUUID(), chapter_id: id, author_profile_id: actor,
           media_type: 'audio', storage_path: source.storagePath, static_src: source.staticSrc,

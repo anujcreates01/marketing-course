@@ -1,5 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Chapter, ChapterPhoto, AudioItem } from '../types/journal';
+import { useAudioRecorder } from '../hooks/useAudioRecorder';
+import { useAudioUrls } from '../hooks/useAudioUrls';
+import { AUDIO_FILE_ACCEPT, createUploadedAudio, formatAudioSeconds, releaseAudio, validateAudioFile } from '../utils/audioMedia';
 
 interface AddChapterModalProps {
   isOpen: boolean;
@@ -28,14 +31,12 @@ export const AddChapterModal: React.FC<AddChapterModalProps> = ({
   const [audios, setAudios] = useState<AudioItem[]>([]);
 
   // Voice recording state
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const { isRecording, recordingSeconds, start, stop, cancel } = useAudioRecorder(onShowToast);
+  const { track, release, releaseAll, isActive } = useAudioUrls();
+  const audioSession = useRef(0);
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const recordTimerRef = useRef<number | null>(null);
   const savingRef = useRef(false);
 
   useEffect(() => {
@@ -53,31 +54,20 @@ export const AddChapterModal: React.FC<AddChapterModalProps> = ({
     return () => {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
-      cleanupRecording();
+      cancel();
     };
   }, [isOpen]);
 
-  const cleanupRecording = () => {
-    if (recordTimerRef.current) {
-      clearInterval(recordTimerRef.current);
-      recordTimerRef.current = null;
-    }
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      try {
-        mediaRecorderRef.current.stop();
-      } catch (_) {}
-    }
-    setIsRecording(false);
-  };
-
   const resetForm = () => {
+    audioSession.current++;
     setTitle('');
     setSubtitle('');
     setBody('');
     setPhotos([]);
     setCoverPhotoIndex(0);
     setAudios([]);
-    cleanupRecording();
+    releaseAll();
+    cancel();
   };
 
   const handleClose = () => {
@@ -85,11 +75,7 @@ export const AddChapterModal: React.FC<AddChapterModalProps> = ({
     onClose();
   };
 
-  const formatSeconds = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m}:${s < 10 ? '0' : ''}${s}`;
-  };
+  const formatSeconds = formatAudioSeconds;
 
   // Multiple Images selection
   const handlePhotosSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -153,141 +139,38 @@ export const AddChapterModal: React.FC<AddChapterModalProps> = ({
   };
 
   // Multiple MP3 / Audio upload
-  const handleAudioSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAudioSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-
-    Array.from(files).forEach((file) => {
-      if (!file.type.startsWith('audio/') && !/\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(file.name)) {
-        onShowToast(`Skipped invalid audio: ${file.name}`);
-        return;
-      }
-
-      if (file.size > 25 * 1024 * 1024) {
-        onShowToast(`Audio file ${file.name} exceeds 25MB.`);
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          const src = event.target.result as string;
-          const audioEl = new Audio(src);
-          audioEl.onloadedmetadata = () => {
-            const durationSec = Math.round(audioEl.duration || 0);
-            const durationStr = formatSeconds(durationSec);
-            setAudios((prev) => [
-              ...prev,
-              {
-                src,
-                name: file.name,
-                duration: durationStr,
-              },
-            ]);
-            onShowToast(`Attached music: ${file.name} 🎵`);
-          };
-          audioEl.onerror = () => {
-            setAudios((prev) => [
-              ...prev,
-              {
-                src,
-                name: file.name,
-              },
-            ]);
-            onShowToast(`Attached audio: ${file.name} 🎵`);
-          };
-        }
-      };
-      reader.readAsDataURL(file);
-    });
-
     if (audioInputRef.current) audioInputRef.current.value = '';
+    const session = audioSession.current;
+    for (const file of Array.from(files)) {
+      const error = validateAudioFile(file);
+      if (error) { onShowToast(`${file.name}: ${error}`); continue; }
+      try {
+        const item = await createUploadedAudio(file);
+        if (!isActive() || session !== audioSession.current) { releaseAudio(item); return; }
+        track(item);
+        setAudios(prev => [...prev, item]);
+        onShowToast(`Attached music: ${file.name} 🎵`);
+        if (!item.duration) onShowToast('Audio attached, but this browser may not support playback of its codec.');
+      } catch (failure) { onShowToast(failure instanceof Error ? failure.message : 'Audio could not be attached.'); }
+    }
   };
 
   const handleRemoveAudio = (index: number) => {
-    setAudios((prev) => prev.filter((_, i) => i !== index));
+    setAudios((prev) => { release(prev[index]); return prev.filter((_, i) => i !== index); });
     onShowToast('Audio track removed.');
   };
 
   // Live microphone recording
-  const startVoiceRecording = async () => {
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        onShowToast('Voice recording is not supported in this browser.');
-        return;
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      audioChunksRef.current = [];
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
-      };
-
-      mediaRecorder.onstop = () => {
-        const mimeType = mediaRecorder.mimeType || 'audio/webm';
-        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64Audio = reader.result as string;
-          const durationStr = formatSeconds(recordingSeconds);
-          const voiceNumber = audios.filter((a) => a.name.toLowerCase().includes('voice')).length + 1;
-          setAudios((prev) => [
-            ...prev,
-            {
-              src: base64Audio,
-              name: `Voice Memory #${voiceNumber} (${durationStr || '0:05'})`,
-              duration: durationStr,
-            },
-          ]);
-          onShowToast('Voice memory recorded and added! 🎙️');
-        };
-        reader.readAsDataURL(audioBlob);
-        stream.getTracks().forEach((track) => track.stop());
-      };
-
-      mediaRecorder.start();
-      setIsRecording(true);
-      setRecordingSeconds(0);
-      if (recordTimerRef.current) clearInterval(recordTimerRef.current);
-      recordTimerRef.current = window.setInterval(() => {
-        setRecordingSeconds((prev) => prev + 1);
-      }, 1000);
-      onShowToast('Recording started... Speak your chapter story! 🎙️');
-    } catch (err) {
-      console.error('Audio recording error:', err);
-      onShowToast('Microphone access was denied or unavailable.');
-    }
+  const startVoiceRecording = () => {
+    void start(duration => `Voice Memory (${duration})`, item => {
+      setAudios(prev => [...prev, track({ ...item, name: `Voice Memory #${prev.filter(a => a.name.toLowerCase().includes('voice')).length + 1} (${item.duration})` })]);
+    }, 'Voice memory recorded and added! 🎙️');
   };
-
-  const stopVoiceRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-      if (recordTimerRef.current) {
-        clearInterval(recordTimerRef.current);
-        recordTimerRef.current = null;
-      }
-    }
-  };
-
-  const cancelVoiceRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      audioChunksRef.current = [];
-      try {
-        mediaRecorderRef.current.stop();
-      } catch (_) {}
-      setIsRecording(false);
-      if (recordTimerRef.current) {
-        clearInterval(recordTimerRef.current);
-        recordTimerRef.current = null;
-      }
-      onShowToast('Voice recording cancelled.');
-    }
-  };
+  const stopVoiceRecording = stop;
+  const cancelVoiceRecording = () => { cancel(); onShowToast('Voice recording cancelled.'); };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -646,7 +529,7 @@ export const AddChapterModal: React.FC<AddChapterModalProps> = ({
                 <input
                   ref={audioInputRef}
                   type="file"
-                  accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac"
+                  accept={AUDIO_FILE_ACCEPT}
                   multiple
                   style={{ display: 'none' }}
                   onChange={handleAudioSelected}
