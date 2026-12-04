@@ -103,4 +103,10 @@ export interface Story {
   caption: string;
   createdAt: string;
   expiresAt: string;
+  musicTrackId?: string;
+  musicName?: string;
+  musicArtist?: string;
+  musicImage?: string;
+  musicStartSeconds?: number;
+  musicClipSeconds?: 15 | 30;
 }
