@@ -3,7 +3,7 @@ import { Post, MediaItem, AudioItem } from '../types/journal';
 import { renderMarkdown } from '../utils/formatters';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 import { useAudioUrls } from '../hooks/useAudioUrls';
-import { AUDIO_FILE_ACCEPT, createUploadedAudio, formatAudioSeconds, releaseAudio, validateAudioFile } from '../utils/audioMedia';
+import { AUDIO_FILE_ACCEPT, createUploadedAudio, formatAudioSeconds, releaseAudio, repairAudioElementDuration, validateAudioFile } from '../utils/audioMedia';
 
 interface JournalWriteProps {
   initialPost?: Post | null;
@@ -621,7 +621,9 @@ export const JournalWrite: React.FC<JournalWriteProps> = ({
               >
                 <audio
                   controls
+                  controlsList="nodownload noremoteplayback"
                   src={audio.src}
+                  onLoadedMetadata={(e) => repairAudioElementDuration(e.currentTarget, audio.duration)}
                   style={{
                     height: '32px',
                     maxWidth: '260px',
@@ -661,7 +663,7 @@ export const JournalWrite: React.FC<JournalWriteProps> = ({
                     }}
                   />
                 ) : m.kind === 'video' ? (
-                  <video src={m.src} controls preload="metadata" style={{ width: '100%', maxHeight: '105px', borderRadius: '8px' }} />
+                  <video src={m.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture preload="metadata" style={{ width: '100%', maxHeight: '105px', borderRadius: '8px' }} />
                 ) : (
                   <img src={m.src} alt="Selected photo" />
                 )}
