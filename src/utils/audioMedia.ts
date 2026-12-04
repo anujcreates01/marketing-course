@@ -33,6 +33,32 @@ export function formatAudioSeconds(seconds: number): string {
     : `${minutes}:${String(remainder).padStart(2, '0')}`;
 }
 
+
+export function parseAudioDuration(value?: string): number | undefined {
+  if (!value) return undefined;
+  const parts = value.split(':').map(Number);
+  if (!parts.length || parts.some(part => !Number.isFinite(part) || part < 0)) return undefined;
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  return undefined;
+}
+
+export function repairAudioElementDuration(element: HTMLAudioElement, expected?: string): void {
+  const expectedSeconds = parseAudioDuration(expected);
+  const measured = element.duration;
+  const isWrong = !Number.isFinite(measured) || measured === Infinity ||
+    (expectedSeconds !== undefined && Math.abs(measured - expectedSeconds) > 2);
+  if (!isWrong) return;
+
+  const originalTime = element.currentTime || 0;
+  const restore = () => {
+    element.removeEventListener('timeupdate', restore);
+    try { element.currentTime = Math.min(originalTime, expectedSeconds ?? originalTime); } catch { /* Browser may reject seek while loading. */ }
+  };
+  element.addEventListener('timeupdate', restore, { once: true });
+  try { element.currentTime = Number.MAX_SAFE_INTEGER; } catch { element.removeEventListener('timeupdate', restore); }
+}
+
 export function recordingMimeType(): string | undefined {
   if (typeof MediaRecorder === 'undefined') return undefined;
   return ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
