@@ -67,7 +67,7 @@ export const JournalGallery: React.FC<JournalGalleryProps> = ({
               onClick={() => item.kind !== 'video' && onOpenLightbox(item.src, item.caption || item.postTitle)}
             >
               {item.kind === 'video' ? (
-                <video src={item.src} controls preload="metadata" />
+                <video src={item.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture preload="metadata" />
               ) : item.src === 'sakura' ? (
                 <div
                   className="jf-artimg"
@@ -79,6 +79,7 @@ export const JournalGallery: React.FC<JournalGalleryProps> = ({
                   src={item.src}
                   alt={item.caption || 'Photo'}
                   loading="lazy"
+                  draggable={false}
                 />
               )}
               <figcaption>{item.caption || item.postTitle} · {profiles[item.authorProfileId]?.name || 'Unknown'}</figcaption>
