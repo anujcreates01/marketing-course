@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Chapter, ChapterPhoto, AudioItem } from '../types/journal';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 import { useAudioUrls } from '../hooks/useAudioUrls';
-import { AUDIO_FILE_ACCEPT, createUploadedAudio, formatAudioSeconds, releaseAudio, validateAudioFile } from '../utils/audioMedia';
+import { AUDIO_FILE_ACCEPT, createUploadedAudio, formatAudioSeconds, releaseAudio, repairAudioElementDuration, validateAudioFile } from '../utils/audioMedia';
 
 interface EditChapterModalProps {
   isOpen: boolean;
@@ -693,7 +693,7 @@ export const EditChapterModal: React.FC<EditChapterModalProps> = ({
                         × Remove
                       </button>
                     </div>
-                    <audio controls controlsList="nodownload noremoteplayback" src={a.src} style={{ width: '100%', height: '34px', outline: 'none' }} />
+                    <audio controls controlsList="nodownload noremoteplayback" src={a.src} onLoadedMetadata={(e) => repairAudioElementDuration(e.currentTarget, a.duration)} style={{ width: '100%', height: '34px', outline: 'none' }} />
                   </div>
                 ))}
               </div>
