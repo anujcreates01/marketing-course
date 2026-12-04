@@ -243,7 +243,7 @@ export const EditChapterModal: React.FC<EditChapterModalProps> = ({
 
   const handleDelete = async () => {
     if (!chapter) return;
-    if (window.confirm(`Are you sure you want to delete Chapter 0${chapter.id}: "${chapter.title}"? This cannot be undone.`)) {
+    if (window.confirm(`Are you sure you want to delete Chapter ${String(displayNumber ?? chapter.id).padStart(2, '0')}: "${chapter.title}"? This cannot be undone.`)) {
       if (!await onDeleteChapter(chapter.id)) return;
       handleClose();
     }
@@ -279,7 +279,7 @@ export const EditChapterModal: React.FC<EditChapterModalProps> = ({
           ✧ &nbsp; EDIT CHAPTER {String(displayNumber ?? chapter.id).padStart(2, '0')} &nbsp; ✧
         </div>
         <h3 id="editChapterTitle" style={{ marginBottom: '6px', fontSize: '32px' }}>
-          Edit Chapter 0{chapter.id} <span className="small-flower" aria-hidden="true">✿</span>
+          Edit Chapter {String(displayNumber ?? chapter.id).padStart(2, '0')} <span className="small-flower" aria-hidden="true">✿</span>
         </h3>
         <p style={{ color: 'var(--muted)', fontSize: '14px', marginBottom: '24px' }}>
           Modify your chapter story, update cover photo, add more pictures, attach background music, or record voice memories.
