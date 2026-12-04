@@ -53,7 +53,30 @@ export default function App() {
 
   useEffect(() => {
     clearLegacyStoredAuthSession();
-    return () => { realtimeCleanupRef.current.forEach(cleanup => cleanup()); realtimeCleanupRef.current = []; };
+
+    const blockMediaContextMenu = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest('img, audio, video')) event.preventDefault();
+    };
+    const blockMediaDrag = (event: DragEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest('img, audio, video')) event.preventDefault();
+    };
+    const blockSaveShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') event.preventDefault();
+    };
+
+    document.addEventListener('contextmenu', blockMediaContextMenu, true);
+    document.addEventListener('dragstart', blockMediaDrag, true);
+    window.addEventListener('keydown', blockSaveShortcut, true);
+
+    return () => {
+      document.removeEventListener('contextmenu', blockMediaContextMenu, true);
+      document.removeEventListener('dragstart', blockMediaDrag, true);
+      window.removeEventListener('keydown', blockSaveShortcut, true);
+      realtimeCleanupRef.current.forEach(cleanup => cleanup());
+      realtimeCleanupRef.current = [];
+    };
   }, []);
 
   const showToast = (msg: string) => {
@@ -239,7 +262,8 @@ export default function App() {
       if (selectedChapter && selectedChapter.id === updatedChapter.id) {
         setSelectedChapter(saved);
       }
-      showToast(`Chapter 0${updatedChapter.id} updated! 🌸`);
+      const displayNumber = storyService.getChapters().findIndex(ch => ch.id === updatedChapter.id) + 1;
+      showToast(`Chapter ${String(displayNumber || updatedChapter.id).padStart(2, '0')} updated! 🌸`);
       return true;
     } catch (error) {
       setChapters(storyService.getChapters());
@@ -350,6 +374,7 @@ export default function App() {
       <ChapterModal
         chapter={selectedChapter}
         authorName={selectedChapter?.authorProfileId === undefined ? undefined : profiles[selectedChapter.authorProfileId]?.name}
+        displayNumber={selectedChapter ? chapters.findIndex(ch => ch.id === selectedChapter.id) + 1 : undefined}
         onClose={() => setSelectedChapter(null)}
         onEditChapter={selectedChapter && canManageStoryContent(selectedChapter.authorProfileId, currentUser) ? (ch) => setEditingChapter(ch) : undefined}
         onDeleteChapter={selectedChapter && canManageStoryContent(selectedChapter.authorProfileId, currentUser) ? handleDeleteChapter : undefined}
@@ -359,7 +384,7 @@ export default function App() {
       <AddChapterModal
         key={authState === 'unlocked' ? currentUser : 'closed'}
         isOpen={isAddChapterOpen}
-        nextChapterNumber={chapters.reduce((max, c) => Math.max(max, c.id), 0) + 1}
+        nextChapterNumber={chapters.length + 1}
         onClose={() => setIsAddChapterOpen(false)}
         onSaveChapter={handleSaveChapter}
         onShowToast={showToast}
@@ -368,6 +393,7 @@ export default function App() {
       <EditChapterModal
         isOpen={Boolean(editingChapter && canManageStoryContent(editingChapter.authorProfileId, currentUser))}
         chapter={editingChapter && canManageStoryContent(editingChapter.authorProfileId, currentUser) ? editingChapter : null}
+        displayNumber={editingChapter ? chapters.findIndex(ch => ch.id === editingChapter.id) + 1 : undefined}
         onClose={() => setEditingChapter(null)}
         onSaveChapter={handleUpdateChapter}
         onDeleteChapter={handleDeleteChapter}
