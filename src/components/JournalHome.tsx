@@ -1,6 +1,7 @@
 import React from 'react';
 import { Post, Profile } from '../types/journal';
 import { PostCard } from './PostCard';
+import { UserAvatar } from './UserAvatar';
 
 interface JournalHomeProps {
   posts: Post[];
@@ -26,39 +27,44 @@ export const JournalHome: React.FC<JournalHomeProps> = ({
     .filter((p) => p.status === 'published')
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  const recent = published.slice(0, 2);
-
   return (
-    <div>
-      <div className="jf-cols">
-        <div className="jf-welcome">
+    <div className="jf-social-home">
+      <div className="jf-social-topbar">
+        <div className="jf-social-brand">
+          <span className="jf-social-flower">✿</span>
           <div>
-            <div className="jf-eyebrow">HELLO, {currentProfile.name.toUpperCase()}</div>
-            <h3>Welcome back.</h3>
-            <p>Every day has something worth remembering. What would you like to capture today?</p>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button className="jf-btn-primary" onClick={() => onGoToTab('write')}>
-                ✎ &nbsp; Write a post
-              </button>
-              <button className="jf-btn" onClick={() => onGoToTab('feed')}>
-                Explore Journal →
-              </button>
-            </div>
+            <strong>Our Story</strong>
+            <small>Private little world</small>
           </div>
         </div>
-        <div className="jf-mini-art" role="img" aria-label="Original Sakura Sunset landscape" />
-      </div>
-
-      <div className="jf-section-heading">
-        <h4>Recent stories</h4>
-        <button className="jf-textlink" onClick={() => onGoToTab('feed')}>
-          View all stories →
+        <button className="jf-social-avatar-btn" type="button" onClick={() => onGoToTab('feed')} aria-label="Open journal">
+          <UserAvatar profile={currentProfile} profiles={profiles} />
         </button>
       </div>
 
-      <div className="jf-grid">
-        {recent.length > 0 ? (
-          recent.map((p) => (
+      <div className="jf-quick-compose">
+        <UserAvatar profile={currentProfile} profiles={profiles} />
+        <button type="button" className="jf-quick-compose-input" onClick={() => onGoToTab('write')}>
+          Share a little moment…
+        </button>
+        <button type="button" className="jf-quick-photo" onClick={() => onGoToTab('gallery')} aria-label="Open gallery">
+          ▧
+        </button>
+      </div>
+
+      <div className="jf-feed-heading">
+        <div>
+          <span className="jf-eyebrow">LATEST MOMENTS</span>
+          <h3>Your feed</h3>
+        </div>
+        <button className="jf-textlink" type="button" onClick={() => onGoToTab('feed')}>
+          All posts →
+        </button>
+      </div>
+
+      <div className="jf-social-feed">
+        {published.length > 0 ? (
+          published.map((p) => (
             <PostCard
               key={p.id}
               post={p}
@@ -73,28 +79,9 @@ export const JournalHome: React.FC<JournalHomeProps> = ({
           <div className="jf-empty">
             <span aria-hidden="true">✿</span>
             <b>No stories yet</b>
-            <div>Start writing your first journal memory today.</div>
+            <div>Tap + Post and share your first memory.</div>
           </div>
         )}
-      </div>
-
-      <div className="jf-section-heading">
-        <h4>Little highlights</h4>
-        <button className="jf-textlink" onClick={() => onGoToTab('gallery')}>
-          Open gallery →
-        </button>
-      </div>
-
-      <div className="jf-cols">
-        <div className="jf-bubble">
-          ✿ &nbsp; Today’s thought: Write about the little moments, even when they seem ordinary.
-        </div>
-        <div className="jf-bubble">
-          ✧ &nbsp; Latest activity:{' '}
-          {recent.length > 0
-            ? `${profiles[recent[0].authorProfileId]?.name || 'Someone'} shared a story.`
-            : 'Start your first story.'}
-        </div>
       </div>
     </div>
   );
