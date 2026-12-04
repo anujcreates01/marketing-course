@@ -171,7 +171,6 @@ export const JournalApp: React.FC<JournalAppProps> = ({
               onDeleteComment={onDeleteComment}
               onOpenLightbox={onOpenLightbox}
               onShowToast={onShowToast}
-              onGoToTab={onTabChange}
             />
           ) : activeTab === 'home' ? (
             <JournalHome
@@ -230,6 +229,7 @@ export const JournalApp: React.FC<JournalAppProps> = ({
               onToggleLike={onToggleLike}
               onToggleBookmark={onToggleBookmark}
               onShowToast={onShowToast}
+              onGoToTab={onTabChange}
             />
           ) : activeTab === 'settings' ? (
             <JournalSettings
