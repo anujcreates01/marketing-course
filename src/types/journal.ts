@@ -92,3 +92,15 @@ export interface Snapshot {
   storagePath?: string;
   updatedAt?: string;
 }
+
+
+export interface Story {
+  id: string;
+  authorProfileId: number;
+  mediaType: 'image' | 'video';
+  src: string;
+  storagePath: string;
+  caption: string;
+  createdAt: string;
+  expiresAt: string;
+}
