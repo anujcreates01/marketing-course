@@ -4,6 +4,7 @@ import { Chapter } from '../types/journal';
 interface ChapterModalProps {
   chapter: Chapter | null;
   authorName?: string;
+  displayNumber?: number;
   onClose: () => void;
   onEditChapter?: (chapter: Chapter) => void;
   onDeleteChapter?: (id: number) => Promise<boolean>;
@@ -13,6 +14,7 @@ interface ChapterModalProps {
 export const ChapterModal: React.FC<ChapterModalProps> = ({
   chapter,
   authorName,
+  displayNumber,
   onClose,
   onEditChapter,
   onDeleteChapter,
@@ -99,6 +101,7 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
           >
             <img
               src={coverPhoto.src}
+              draggable={false}
               alt={chapter.title}
               style={{ width: '100%', height: '340px', objectFit: 'cover', display: 'block' }}
             />
@@ -152,7 +155,7 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
         )}
 
         <div className="section-eyebrow" id="modalNumber">
-          ✧ &nbsp; CHAPTER 0{chapter.id} &nbsp; ✧
+          ✧ &nbsp; CHAPTER {String(displayNumber ?? chapter.id).padStart(2, '0')} &nbsp; ✧
         </div>
         <h3 id="modalTitle" style={{ fontSize: '32px', margin: '4px 0 8px' }}>
           {chapter.title}
@@ -244,7 +247,12 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
                       </span>
                     )}
                   </div>
-                  <audio controls src={aud.src} style={{ width: '100%', height: '36px', outline: 'none' }} />
+                  <audio
+                    controls
+                    controlsList="nodownload noremoteplayback"
+                    src={aud.src}
+                    style={{ width: '100%', height: '36px', outline: 'none' }}
+                  />
                 </div>
               ))}
             </div>
@@ -328,6 +336,7 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
                     )}
                     <img
                       src={photo.src}
+                      draggable={false}
                       alt={photo.caption || `Photo ${idx + 1}`}
                       style={{
                         width: '100%',
