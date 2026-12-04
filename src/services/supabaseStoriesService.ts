@@ -10,6 +10,12 @@ type StoryRow = {
   caption: string | null;
   created_at: string;
   expires_at: string;
+  music_track_id: string | null;
+  music_name: string | null;
+  music_artist: string | null;
+  music_image: string | null;
+  music_start_seconds: number | null;
+  music_clip_seconds: number | null;
 };
 
 const MAX_STORY_FILE_SIZE = 50 * 1024 * 1024;
@@ -40,10 +46,28 @@ class SupabaseStoriesService {
       caption: row.caption ?? '',
       createdAt: row.created_at,
       expiresAt: row.expires_at,
+      musicTrackId: row.music_track_id ?? undefined,
+      musicName: row.music_name ?? undefined,
+      musicArtist: row.music_artist ?? undefined,
+      musicImage: row.music_image ?? undefined,
+      musicStartSeconds: row.music_start_seconds ?? 0,
+      musicClipSeconds: row.music_clip_seconds === 15 ? 15 : 30,
     })));
   }
 
-  async addStory(file: File, caption: string, actor: number): Promise<Story> {
+  async addStory(
+    file: File,
+    caption: string,
+    actor: number,
+    music?: {
+      trackId: string;
+      name: string;
+      artist: string;
+      image?: string;
+      startSeconds: number;
+      clipSeconds: 15 | 30;
+    }
+  ): Promise<Story> {
     if (![0, 1].includes(actor)) throw new Error('Invalid profile.');
     const mediaType: 'image' | 'video' | null = file.type.startsWith('image/')
       ? 'image'
@@ -65,6 +89,12 @@ class SupabaseStoriesService {
         storage_path: stored.storagePath,
         caption: caption.trim().slice(0, 160),
         expires_at: expiresAt,
+        music_track_id: music?.trackId ?? null,
+        music_name: music?.name ?? null,
+        music_artist: music?.artist ?? null,
+        music_image: music?.image ?? null,
+        music_start_seconds: Math.max(0, Math.floor(music?.startSeconds ?? 0)),
+        music_clip_seconds: music?.clipSeconds ?? 30,
       })
       .select('*')
       .single();
@@ -84,6 +114,12 @@ class SupabaseStoriesService {
       caption: row.caption ?? '',
       createdAt: row.created_at,
       expiresAt: row.expires_at,
+      musicTrackId: row.music_track_id ?? undefined,
+      musicName: row.music_name ?? undefined,
+      musicArtist: row.music_artist ?? undefined,
+      musicImage: row.music_image ?? undefined,
+      musicStartSeconds: row.music_start_seconds ?? 0,
+      musicClipSeconds: row.music_clip_seconds === 15 ? 15 : 30,
     };
     this.stories = [story, ...this.stories.filter(item => item.id !== story.id)];
     return structuredClone(story);
