@@ -396,6 +396,7 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
               controls
               controlsList="nodownload noremoteplayback"
               src={post.audio.src}
+              onLoadedMetadata={(e) => repairAudioElementDuration(e.currentTarget, post.audio?.duration)}
               style={{
                 width: '100%',
                 height: '38px',
