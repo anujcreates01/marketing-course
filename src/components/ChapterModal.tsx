@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Chapter } from '../types/journal';
+import { repairAudioElementDuration } from '../utils/audioMedia';
 
 interface ChapterModalProps {
   chapter: Chapter | null;
@@ -251,6 +252,7 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
                     controls
                     controlsList="nodownload noremoteplayback"
                     src={aud.src}
+                    onLoadedMetadata={(e) => repairAudioElementDuration(e.currentTarget, aud.duration)}
                     style={{ width: '100%', height: '36px', outline: 'none' }}
                   />
                 </div>
