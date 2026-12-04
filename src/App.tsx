@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Post, Profile, JournalTab, Chapter, MediaItem, AudioItem } from './types/journal';
+import { Post, Profile, JournalTab, Chapter, MediaItem, AudioItem, Story } from './types/journal';
 import { journalService } from './services/supabaseJournalService';
 import { storyService } from './services/supabaseStoryService';
+import { storiesService } from './services/supabaseStoriesService';
 import { clearLegacyStoredAuthSession, getSharedAuthEmail, getSupabaseClient } from './lib/supabase';
 import { PasswordGate } from './components/PasswordGate';
 import { ProfilePicker } from './components/ProfilePicker';
 import { ParticleLayer } from './components/ParticleLayer';
 import { HeroSection } from './components/HeroSection';
+import { StorySection } from './components/StorySection';
 import { ChaptersSection } from './components/ChaptersSection';
 import { ChapterModal } from './components/ChapterModal';
 import { AddChapterModal } from './components/AddChapterModal';
@@ -25,6 +27,7 @@ export default function App() {
   const [profiles, setProfiles] = useState<Profile[]>(() => journalService.getProfiles());
   const [posts, setPosts] = useState<Post[]>(() => journalService.getPosts(0));
   const [chapters, setChapters] = useState<Chapter[]>(() => storyService.getChapters());
+  const [stories, setStories] = useState<Story[]>([]);
   const [isAddChapterOpen, setIsAddChapterOpen] = useState(false);
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
   const [activeTab, setActiveTab] = useState<JournalTab>('home');
@@ -91,7 +94,8 @@ export default function App() {
       const db = getSupabaseClient();
       const { error } = await db.auth.signInWithPassword({ email: getSharedAuthEmail(), password });
       if (error) return false;
-      await Promise.all([journalService.load(), storyService.load()]);
+      await Promise.all([journalService.load(), storyService.load(), storiesService.load()]);
+      setStories(storiesService.getStories());
       setAuthState('profile_picker');
       if (!realtimeCleanupRef.current.length) realtimeCleanupRef.current = [journalService.startRealtime(() => {}), storyService.startRealtime()];
       try { await storyService.importLocalData(); }
@@ -243,6 +247,34 @@ export default function App() {
     }
   };
 
+  const handleAddStory = async (file: File, caption: string): Promise<boolean> => {
+    try {
+      await storiesService.addStory(file, caption, currentUser);
+      setStories(storiesService.getStories());
+      showToast('Story published for 24 hours ✦');
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Story could not be published.');
+      return false;
+    }
+  };
+
+  const handleDeleteStory = async (id: string): Promise<boolean> => {
+    try {
+      const deleted = await storiesService.deleteStory(id, currentUser);
+      if (!deleted) {
+        showToast('Only the profile that posted this story can delete it.');
+        return false;
+      }
+      setStories(storiesService.getStories());
+      showToast('Story deleted.');
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Story could not be deleted.');
+      return false;
+    }
+  };
+
   const handleSaveChapter = async (chapterData: Omit<Chapter, 'id'>): Promise<boolean> => {
     try {
       await storyService.addChapter(chapterData, currentUser);
@@ -321,6 +353,15 @@ export default function App() {
         />
 
         <main>
+          <StorySection
+            stories={stories}
+            profiles={profiles}
+            currentUser={currentUser}
+            onAddStory={handleAddStory}
+            onDeleteStory={handleDeleteStory}
+            onShowToast={showToast}
+          />
+
           <ChaptersSection
             chapters={chapters}
             profiles={profiles}
