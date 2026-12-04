@@ -7,6 +7,7 @@ import { AUDIO_FILE_ACCEPT, createUploadedAudio, formatAudioSeconds, releaseAudi
 interface EditChapterModalProps {
   isOpen: boolean;
   chapter: Chapter | null;
+  displayNumber?: number;
   onClose: () => void;
   onSaveChapter: (updatedChapter: Chapter) => Promise<boolean>;
   onDeleteChapter: (id: number) => Promise<boolean>;
@@ -16,6 +17,7 @@ interface EditChapterModalProps {
 export const EditChapterModal: React.FC<EditChapterModalProps> = ({
   isOpen,
   chapter,
+  displayNumber,
   onClose,
   onSaveChapter,
   onDeleteChapter,
@@ -236,7 +238,7 @@ export const EditChapterModal: React.FC<EditChapterModalProps> = ({
     if (!saved) return;
 
     handleClose();
-    onShowToast(`Chapter 0${chapter.id} updated successfully! 🌸`);
+    onShowToast(`Chapter ${String(displayNumber ?? chapter.id).padStart(2, '0')} updated successfully! 🌸`);
   };
 
   const handleDelete = async () => {
@@ -274,7 +276,7 @@ export const EditChapterModal: React.FC<EditChapterModalProps> = ({
         </button>
 
         <div className="section-eyebrow">
-          ✧ &nbsp; EDIT CHAPTER 0{chapter.id} &nbsp; ✧
+          ✧ &nbsp; EDIT CHAPTER {String(displayNumber ?? chapter.id).padStart(2, '0')} &nbsp; ✧
         </div>
         <h3 id="editChapterTitle" style={{ marginBottom: '6px', fontSize: '32px' }}>
           Edit Chapter 0{chapter.id} <span className="small-flower" aria-hidden="true">✿</span>
@@ -448,6 +450,7 @@ export const EditChapterModal: React.FC<EditChapterModalProps> = ({
                         src={p.src}
                         alt={`Photo ${idx + 1}`}
                         className="chapter-photo-thumb"
+                        draggable={false}
                       />
                       <div className="chapter-photo-actions">
                         {!isCover ? (
@@ -690,7 +693,7 @@ export const EditChapterModal: React.FC<EditChapterModalProps> = ({
                         × Remove
                       </button>
                     </div>
-                    <audio controls src={a.src} style={{ width: '100%', height: '34px', outline: 'none' }} />
+                    <audio controls controlsList="nodownload noremoteplayback" src={a.src} style={{ width: '100%', height: '34px', outline: 'none' }} />
                   </div>
                 ))}
               </div>
@@ -735,7 +738,7 @@ export const EditChapterModal: React.FC<EditChapterModalProps> = ({
                 fontWeight: 600,
               }}
             >
-              🗑️ Delete Chapter 0{chapter.id}
+              🗑️ Delete Chapter {String(displayNumber ?? chapter.id).padStart(2, '0')}
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginLeft: 'auto' }}>
