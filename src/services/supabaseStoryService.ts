@@ -29,7 +29,7 @@ export class SupabaseStoryService {
     const request = ++this.loadSequence;
     const db = this.client();
     const results = await Promise.all([
-      db.from('chapters').select('*'), db.from('chapter_media').select('*'), db.from('snapshots').select('*'),
+      db.from('chapters').select('*').order('id', { ascending: true }), db.from('chapter_media').select('*'), db.from('snapshots').select('*'),
     ]);
     for (const result of results) if (result.error) throw result.error;
     const [chapterRows, mediaRows, snapshotRows] = results.map(result => (result.data ?? []) as Row[]);
