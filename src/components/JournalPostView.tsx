@@ -5,7 +5,7 @@ import { LikeIcon, SaveIcon } from './JournalIcons';
 import { formatDate, renderMarkdown } from '../utils/formatters';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 import { useAudioUrls } from '../hooks/useAudioUrls';
-import { AUDIO_FILE_ACCEPT, createUploadedAudio, formatAudioSeconds, releaseAudio, validateAudioFile } from '../utils/audioMedia';
+import { AUDIO_FILE_ACCEPT, createUploadedAudio, formatAudioSeconds, releaseAudio, repairAudioElementDuration, validateAudioFile } from '../utils/audioMedia';
 
 interface JournalPostViewProps {
   post: Post;
@@ -223,7 +223,7 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
                 </span>
               )}
             </div>
-            <audio controls src={c.audio.src} style={{ width: '100%', height: '34px', outline: 'none' }} />
+            <audio controls controlsList="nodownload noremoteplayback" src={c.audio.src} onLoadedMetadata={(e) => repairAudioElementDuration(e.currentTarget, c.audio?.duration)} style={{ width: '100%', height: '34px', outline: 'none' }} />
           </div>
         )}
         {c.media && (
@@ -294,7 +294,7 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
 
         {post.media && post.media.length > 0 && (
           post.media[0].kind === 'video' ? (
-            <video className="jf-cover" src={post.media[0].src} controls preload="metadata" />
+            <video className="jf-cover" src={post.media[0].src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture preload="metadata" />
           ) : post.media[0].src === 'sakura' ? (
             <div
               className="jf-cover"
@@ -394,6 +394,7 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
 
             <audio
               controls
+              controlsList="nodownload noremoteplayback"
               src={post.audio.src}
               style={{
                 width: '100%',
@@ -414,7 +415,7 @@ export const JournalPostView: React.FC<JournalPostViewProps> = ({
           <div>
             {post.media.slice(1).map((m, i) => (
               <figure key={i}>
-                {m.kind === 'video' ? <video src={m.src} controls preload="metadata" style={{ maxWidth: '100%', borderRadius: '15px' }} /> : <img
+                {m.kind === 'video' ? <video src={m.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture preload="metadata" style={{ maxWidth: '100%', borderRadius: '15px' }} /> : <img
                   src={m.src === 'sakura' ? '/assets/sakura_hero.png' : m.src}
                   alt={m.caption || 'Journal photo'}
                   onClick={() => onOpenLightbox(m.src, m.caption)}
