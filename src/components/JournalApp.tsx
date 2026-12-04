@@ -81,9 +81,26 @@ export const JournalApp: React.FC<JournalAppProps> = ({
   const activePost = activePostId ? posts.find((p) => p.id === activePostId && (p.status === 'published' || p.authorProfileId === currentUser)) : null;
   const editingPost = editingPostId ? posts.find((p) => p.id === editingPostId && p.authorProfileId === currentUser) : null;
 
+  const scrollJournalIntoView = () => {
+    window.requestAnimationFrame(() => {
+      const journal = document.getElementById('journal');
+      if (journal) {
+        journal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  };
+
+  const handleTabNavigate = (tab: JournalTab) => {
+    onClosePost();
+    setEditingPostId(null);
+    onTabChange(tab);
+    scrollJournalIntoView();
+  };
+
   const handleStartCompose = () => {
     setEditingPostId(null);
     onTabChange('write');
+    scrollJournalIntoView();
   };
 
   const handleEditPost = (id: number) => {
@@ -131,8 +148,8 @@ export const JournalApp: React.FC<JournalAppProps> = ({
             <UserAvatar profile={currentProfile} profiles={profiles} />
             <span id="jfCurrentName">{currentProfile.name}</span>
             <div className="jf-secondary-links">
-              <button className="jf-btn" type="button" onClick={() => onTabChange('timeline')}>Timeline</button>
-              <button className="jf-btn" type="button" onClick={() => onTabChange('settings')}>Settings</button>
+              <button className="jf-btn" type="button" onClick={() => handleTabNavigate('timeline')}>Timeline</button>
+              <button className="jf-btn" type="button" onClick={() => handleTabNavigate('settings')}>Settings</button>
               <button className="jf-btn" type="button" onClick={onSwitchProfile}>Switch profile</button>
             </div>
           </div>
@@ -144,11 +161,7 @@ export const JournalApp: React.FC<JournalAppProps> = ({
               key={tab.key}
               className={!activePost && activeTab === tab.key ? 'active' : ''}
               type="button"
-              onClick={() => {
-                onClosePost();
-                setEditingPostId(null);
-                onTabChange(tab.key);
-              }}
+              onClick={() => handleTabNavigate(tab.key)}
             >
               <span className="jf-nav-icon" aria-hidden="true">{tab.icon}</span>
               <span className="jf-nav-label">{tab.label}</span>
@@ -180,7 +193,7 @@ export const JournalApp: React.FC<JournalAppProps> = ({
               currentUser={currentUser}
               onGoToTab={(t) => {
                 if (t === 'write') handleStartCompose();
-                else onTabChange(t);
+                else handleTabNavigate(t);
               }}
               onOpenPost={onOpenPost}
               onToggleLike={onToggleLike}
@@ -230,7 +243,7 @@ export const JournalApp: React.FC<JournalAppProps> = ({
               onToggleLike={onToggleLike}
               onToggleBookmark={onToggleBookmark}
               onShowToast={onShowToast}
-              onGoToTab={onTabChange}
+              onGoToTab={(tab) => handleTabNavigate(tab)}
             />
           ) : activeTab === 'settings' ? (
             <JournalSettings
