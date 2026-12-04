@@ -419,7 +419,7 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
                   fontWeight: 600,
                 }}
                 onClick={() => {
-                  if (window.confirm(`Delete Chapter 0${chapter.id}: "${chapter.title}"?`)) {
+                  if (window.confirm(`Delete Chapter ${String(displayNumber ?? chapter.id).padStart(2, '0')}: "${chapter.title}"?`)) {
                     void onDeleteChapter(chapter.id).then(deleted => { if (deleted) onClose(); });
                   }
                 }}
