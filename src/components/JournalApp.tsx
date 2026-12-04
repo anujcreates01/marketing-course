@@ -150,7 +150,8 @@ export const JournalApp: React.FC<JournalAppProps> = ({
                 onTabChange(tab.key);
               }}
             >
-              {tab.icon} &nbsp; {tab.label}
+              <span className="jf-nav-icon" aria-hidden="true">{tab.icon}</span>
+              <span className="jf-nav-label">{tab.label}</span>
             </button>
           ))}
         </nav>
