@@ -12,6 +12,7 @@ interface JournalProfileProps {
   onToggleLike: (id: number) => void;
   onToggleBookmark: (id: number) => void;
   onShowToast: (message: string) => void;
+  onGoToTab: (tab: 'timeline' | 'settings') => void;
 }
 
 export const JournalProfile: React.FC<JournalProfileProps> = ({
@@ -23,6 +24,7 @@ export const JournalProfile: React.FC<JournalProfileProps> = ({
   onToggleLike,
   onToggleBookmark,
   onShowToast,
+  onGoToTab,
 }) => {
   const currentProfile = profiles[currentUser] || profiles[0];
   const [name, setName] = useState(currentProfile.name);
@@ -61,6 +63,11 @@ export const JournalProfile: React.FC<JournalProfileProps> = ({
           <span className="jf-eyebrow">YOUR CORNER OF THIS LITTLE WORLD</span>
           <h3>Profile</h3>
         </div>
+      </div>
+
+      <div className="jf-profile-shortcuts">
+        <button type="button" className="jf-btn" onClick={() => onGoToTab('timeline')}>◷ Timeline</button>
+        <button type="button" className="jf-btn" onClick={() => onGoToTab('settings')}>⚙ Settings</button>
       </div>
 
       <div className="jf-panel">
