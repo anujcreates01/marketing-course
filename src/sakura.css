@@ -790,3 +790,14 @@ body.demo-locked {overflow:hidden}
   .jf-post h4{font-size:19px}
   .jf-nav{left:6px;right:6px;bottom:6px}
 }
+
+.jf-nav button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.jf-nav-icon{font-size:16px;line-height:1}
+.jf-nav-label{line-height:1.1}
+.jf-cover-open,.jf-post-title{cursor:pointer}
+@media(max-width:780px){
+  .jf-nav button{display:flex}
+  .jf-nav-icon{font-size:18px}
+  .jf-nav-label{font-size:9.5px}
+  .journal-app>.container>.jf-note{display:none}
+}
