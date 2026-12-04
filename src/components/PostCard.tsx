@@ -42,9 +42,12 @@ export const PostCard: React.FC<PostCardProps> = ({
     if (firstMedia.src === 'sakura') {
       return (
         <div
-          className="jf-cover"
-          role="img"
-          aria-label="Original Sakura Sunset artwork"
+          className="jf-cover jf-cover-open"
+          role="button"
+          tabIndex={0}
+          aria-label="Open story"
+          onClick={() => onOpen(post.id)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onOpen(post.id); }}
         />
       );
     }
@@ -53,8 +56,9 @@ export const PostCard: React.FC<PostCardProps> = ({
     }
     return (
       <img
-        className="jf-cover"
+        className="jf-cover jf-cover-open"
         draggable={false}
+        onClick={() => onOpen(post.id)}
         src={firstMedia.src}
         alt={firstMedia.caption || 'Post photograph'}
       />
@@ -74,7 +78,7 @@ export const PostCard: React.FC<PostCardProps> = ({
             {post.status === 'draft' ? ' · Draft' : ''}
           </span>
         </div>
-        <h4>{post.title || 'Untitled'}</h4>
+        <h4 className="jf-post-title" onClick={() => onOpen(post.id)}>{post.title || 'Untitled'}</h4>
         {post.audio && (
           <div
             style={{
