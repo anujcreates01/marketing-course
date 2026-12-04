@@ -40,20 +40,10 @@ export const AddChapterModal: React.FC<AddChapterModalProps> = ({
   const savingRef = useRef(false);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        handleClose();
-      }
-    };
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    } else {
-      document.body.style.overflow = '';
-    }
+    if (isOpen) document.body.style.overflow = 'hidden';
+    else document.body.style.overflow = '';
     return () => {
       document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
       cancel();
     };
   }, [isOpen]);
@@ -225,9 +215,7 @@ export const AddChapterModal: React.FC<AddChapterModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="addChapterTitle"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose();
-      }}
+      onClick={(e) => e.stopPropagation()}
     >
       <div className="modal-card add-chapter-modal-card">
         <button
@@ -427,6 +415,7 @@ export const AddChapterModal: React.FC<AddChapterModalProps> = ({
                           src={p.src}
                           alt={`Upload ${idx + 1}`}
                           className="chapter-photo-thumb"
+                          draggable={false}
                         />
                         <div className="chapter-photo-actions">
                           {!isCover ? (
@@ -676,7 +665,7 @@ export const AddChapterModal: React.FC<AddChapterModalProps> = ({
                         × Remove
                       </button>
                     </div>
-                    <audio controls src={a.src} style={{ width: '100%', height: '34px', outline: 'none' }} />
+                    <audio controls controlsList="nodownload noremoteplayback" src={a.src} style={{ width: '100%', height: '34px', outline: 'none' }} />
                   </div>
                 ))}
               </div>
@@ -699,14 +688,6 @@ export const AddChapterModal: React.FC<AddChapterModalProps> = ({
 
           {/* Action buttons */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '14px', marginTop: '10px' }}>
-            <button
-              type="button"
-              className="btn btn-outline"
-              style={{ color: 'var(--ink)', borderColor: 'var(--line)', padding: '12px 24px', fontSize: '13.5px' }}
-              onClick={handleClose}
-            >
-              Cancel
-            </button>
             <button
               type="submit"
               className="btn btn-primary"
