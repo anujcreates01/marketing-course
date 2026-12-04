@@ -801,3 +801,50 @@ body.demo-locked {overflow:hidden}
   .jf-nav-label{font-size:9.5px}
   .journal-app>.container>.jf-note{display:none}
 }
+
+
+/* Story music picker */
+.story-music-toggle{width:100%;display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:8px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(201,182,238,.18),rgba(243,184,201,.18));color:var(--ink);border-radius:14px;padding:11px 13px;margin:2px 0 12px;text-align:left}
+.story-music-toggle>span:first-child{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#C9B6EE,#F3B8C9);color:#fff;font-size:16px}
+.story-music-toggle>span:nth-child(2){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600}
+.story-music-panel{border:1px solid var(--line);border-radius:16px;padding:12px;background:rgba(255,255,255,.52);margin:-4px 0 14px}
+.story-music-setup{padding:14px;border-radius:12px;background:rgba(255,233,160,.28);color:var(--muted);font-size:12px;line-height:1.6}
+.story-music-search{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px}
+.story-music-search .jf-input{margin:0;min-height:42px}
+.story-music-search .jf-btn{min-height:42px;padding:8px 14px}
+.story-music-results{display:flex;flex-direction:column;gap:8px;max-height:310px;overflow:auto;padding-right:2px}
+.story-track{display:grid;grid-template-columns:42px minmax(0,1fr) 150px auto;align-items:center;gap:9px;padding:8px;border:1px solid rgba(201,182,238,.45);border-radius:12px;background:var(--card)}
+.story-track.selected{border-color:var(--pink);box-shadow:0 0 0 2px rgba(201,60,120,.1)}
+.story-track>img{width:42px;height:42px;border-radius:9px;object-fit:cover}
+.story-track-info{min-width:0}
+.story-track-info strong,.story-track-info small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story-track-info strong{font-size:11.5px}
+.story-track-info small{font-size:10px;color:var(--muted);margin-top:2px}
+.story-track audio{width:150px;height:30px}
+.story-track-use{border:0;border-radius:999px;background:#C93C78;color:#fff;font-size:10.5px;font-weight:600;padding:7px 10px}
+.story-music-editor{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.story-selected-track{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:9px}
+.story-selected-track img{width:42px;height:42px;border-radius:9px;object-fit:cover}
+.story-selected-track strong,.story-selected-track small{display:block}
+.story-selected-track strong{font-size:12px}
+.story-selected-track small{font-size:10px;color:var(--muted)}
+.story-selected-track button{border:0;background:transparent;color:#C93C78;font-size:10.5px;text-decoration:underline}
+.story-clip-row{display:flex;align-items:center;gap:7px;margin:12px 0 8px;font-size:11px;color:var(--muted)}
+.story-clip-row button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 10px;font-size:10.5px}
+.story-clip-row button.active{background:#C93C78;color:#fff;border-color:#C93C78}
+.story-clip-row button:disabled{opacity:.45}
+.story-start-label{display:flex;flex-direction:column;gap:5px;font-size:10.5px;color:var(--muted)}
+.story-start-label input{width:100%;accent-color:#C93C78}
+.story-now-playing{position:absolute;left:16px;right:16px;bottom:74px;z-index:4;display:flex;align-items:center;gap:8px;background:#160f20b8;color:#fff;backdrop-filter:blur(10px);border:1px solid #ffffff2f;border-radius:999px;padding:7px 11px;font-size:10.5px}
+.story-now-playing img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.story-now-playing span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media(max-width:700px){
+  .story-music-panel{padding:9px}
+  .story-track{grid-template-columns:38px minmax(0,1fr) auto}
+  .story-track>img{width:38px;height:38px}
+  .story-track audio{grid-column:1/-1;width:100%;height:30px}
+  .story-track-use{grid-column:3;grid-row:1}
+  .story-music-results{max-height:270px}
+  .story-now-playing{bottom:68px;left:12px;right:12px}
+}
