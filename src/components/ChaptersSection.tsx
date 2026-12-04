@@ -47,6 +47,9 @@ export const ChaptersSection: React.FC<ChaptersSectionProps> = ({
 
         <div className="chapters-grid">
           {chapters.map((ch, idx) => {
+            const displayNumber = idx + 1;
+            const displayLabel = String(displayNumber).padStart(2, '0');
+            const author = ch.authorProfileId !== undefined ? profiles[ch.authorProfileId] : undefined;
             const coverImage = ch.image || (ch.images && ch.images.length > 0 ? (ch.images.find((p) => p.isCover)?.src || ch.images[0].src) : undefined);
             const hasCustomImage = Boolean(coverImage);
             const isInitial = idx < 3;
@@ -81,7 +84,7 @@ export const ChaptersSection: React.FC<ChaptersSectionProps> = ({
                   className={`chapter-photo ${!hasCustomImage && !isInitial ? 'chapter-photo-custom' : ''}`}
                   style={photoStyle}
                 >
-                  <span className="number-chip">CHAPTER 0{ch.id}</span>
+                  <span className="number-chip">CHAPTER {displayLabel}</span>
                   {photoCount > 1 && (
                     <span
                       style={{
@@ -112,7 +115,30 @@ export const ChaptersSection: React.FC<ChaptersSectionProps> = ({
                 </div>
                 <div className="card-body">
                   <h3>{ch.title}</h3>
-                  {ch.authorProfileId !== undefined && <small className="chapter-author" style={{ color: 'var(--muted)' }}>By {profiles[ch.authorProfileId]?.name || 'Unknown'}</small>}
+                  {author && (
+                    <small
+                      className="chapter-author"
+                      style={{ color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}
+                      title={`Written by ${author.name}`}
+                    >
+                      {author.avatar ? (
+                        <img
+                          src={author.avatar}
+                          alt=""
+                          draggable={false}
+                          style={{ width: '18px', height: '18px', borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.55)' }}
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          style={{ width: '18px', height: '18px', borderRadius: '50%', display: 'inline-grid', placeItems: 'center', background: 'rgba(247,168,192,0.28)', fontSize: '10px', fontWeight: 700 }}
+                        >
+                          {author.name.charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <span>By {author.name}</span>
+                    </small>
+                  )}
                   <p>{ch.subtitle}</p>
                   <div
                     style={{
@@ -132,8 +158,8 @@ export const ChaptersSection: React.FC<ChaptersSectionProps> = ({
                       <button
                         type="button"
                         className="btn-chapter-action"
-                        title={`Edit Chapter 0${ch.id}`}
-                        aria-label={`Edit Chapter 0${ch.id}`}
+                        title={`Edit Chapter ${displayLabel}`}
+                        aria-label={`Edit Chapter ${displayLabel}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           onEditChapter(ch);
@@ -144,11 +170,11 @@ export const ChaptersSection: React.FC<ChaptersSectionProps> = ({
                       <button
                         type="button"
                         className="btn-chapter-action delete-action"
-                        title={`Delete Chapter 0${ch.id}`}
-                        aria-label={`Delete Chapter 0${ch.id}`}
+                        title={`Delete Chapter ${displayLabel}`}
+                        aria-label={`Delete Chapter ${displayLabel}`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (window.confirm(`Delete Chapter 0${ch.id}: "${ch.title}"?`)) {
+                          if (window.confirm(`Delete Chapter ${displayLabel}: "${ch.title}"?`)) {
                             onDeleteChapter(ch.id);
                           }
                         }}
