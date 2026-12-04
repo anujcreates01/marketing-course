@@ -111,11 +111,9 @@ export const JournalApp: React.FC<JournalAppProps> = ({
   const tabs: { key: JournalTab; label: string; icon: string }[] = [
     { key: 'home', label: 'Home', icon: '⌂' },
     { key: 'feed', label: 'Journal', icon: '▤' },
-    { key: 'write', label: 'Write', icon: '✎' },
+    { key: 'write', label: 'Post', icon: '＋' },
     { key: 'gallery', label: 'Gallery', icon: '▧' },
-    { key: 'timeline', label: 'Timeline', icon: '◷' },
     { key: 'profile', label: 'Profile', icon: '♙' },
-    { key: 'settings', label: 'Settings', icon: '⚙' },
   ];
 
   return (
@@ -132,9 +130,11 @@ export const JournalApp: React.FC<JournalAppProps> = ({
           <div className="jf-current">
             <UserAvatar profile={currentProfile} profiles={profiles} />
             <span id="jfCurrentName">{currentProfile.name}</span>
-            <button className="jf-btn" type="button" onClick={onSwitchProfile}>
-              Switch profile
-            </button>
+            <div className="jf-secondary-links">
+              <button className="jf-btn" type="button" onClick={() => onTabChange('timeline')}>Timeline</button>
+              <button className="jf-btn" type="button" onClick={() => onTabChange('settings')}>Settings</button>
+              <button className="jf-btn" type="button" onClick={onSwitchProfile}>Switch profile</button>
+            </div>
           </div>
         </div>
 
@@ -171,6 +171,7 @@ export const JournalApp: React.FC<JournalAppProps> = ({
               onDeleteComment={onDeleteComment}
               onOpenLightbox={onOpenLightbox}
               onShowToast={onShowToast}
+              onGoToTab={onTabChange}
             />
           ) : activeTab === 'home' ? (
             <JournalHome
