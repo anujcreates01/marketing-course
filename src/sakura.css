@@ -655,3 +655,138 @@ body.demo-locked {overflow:hidden}
   .story-add-card,.story-bubble{flex-basis:70px}
   .story-add-avatar,.story-ring{width:60px;height:60px}
 }
+
+
+/* Instagram-inspired journal usability refresh */
+.journal-app{position:relative}
+.journal-app .container{max-width:1120px}
+.jf-head{margin-bottom:18px}
+.jf-current{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.jf-secondary-links{display:flex;gap:7px;flex-wrap:wrap}
+.jf-secondary-links .jf-btn{padding:8px 12px;min-height:auto;font-size:11px}
+.jf-nav{position:sticky;top:10px;z-index:25;background:rgba(42,31,66,.88);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 34px rgba(25,14,39,.18)}
+.jf-nav button{min-height:46px;border-radius:12px}
+.jf-nav button.active{box-shadow:inset 0 0 0 1px rgba(255,233,160,.65),0 4px 14px rgba(201,60,120,.2)}
+.jf-view{padding-top:20px}
+
+.jf-social-home{max-width:720px;margin:0 auto}
+.jf-social-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding:0 3px}
+.jf-social-brand{display:flex;align-items:center;gap:10px}
+.jf-social-flower{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#F3B8C9,#C9B6EE);color:#fff;box-shadow:0 4px 14px rgba(201,60,120,.18)}
+.jf-social-brand strong{display:block;font:600 20px "Playfair Display",serif;line-height:1.1}
+.jf-social-brand small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.jf-social-avatar-btn{border:0;background:transparent;padding:0;border-radius:50%}
+.jf-social-avatar-btn .jf-avatar{width:40px;height:40px}
+.jf-quick-compose{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);padding:11px 12px;border-radius:18px;box-shadow:0 10px 28px rgba(71,41,93,.08);margin-bottom:24px}
+.jf-quick-compose .jf-avatar{width:38px;height:38px;flex:0 0 38px}
+.jf-quick-compose-input{flex:1;min-width:0;text-align:left;border:0;background:var(--bg);color:var(--muted);border-radius:999px;padding:11px 15px;font-size:12px}
+.jf-quick-photo{width:40px;height:40px;flex:0 0 40px;border-radius:50%;border:1px solid var(--line);background:rgba(243,184,201,.16);color:var(--pink);font-size:17px}
+.jf-feed-heading{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:4px 2px 12px}
+.jf-feed-heading h3{margin:2px 0 0;font-size:27px}
+.jf-social-feed{display:flex;flex-direction:column;gap:20px}
+.jf-social-feed .jf-post,.journal-app #jfFeedGrid .jf-post,.journal-app .jf-profile-shortcuts~.jf-panel~.jf-grid .jf-post{width:100%;max-width:680px;margin:0 auto}
+.journal-app #jfFeedGrid{display:flex;flex-direction:column;gap:20px;max-width:680px;margin:0 auto}
+.journal-app #jfFeedGrid .jf-empty{width:100%}
+.jf-post{overflow:hidden;border-radius:20px;border:1px solid rgba(243,184,201,.5);box-shadow:0 10px 30px rgba(71,41,93,.1)}
+.jf-post .jf-cover{height:auto;aspect-ratio:4/3;object-fit:cover;background-position:center}
+.jf-post-body{padding:15px 17px 17px}
+.jf-post .jf-author{margin-bottom:11px}
+.jf-post h4{font-size:22px;margin-bottom:8px}
+.jf-post .excerpt{font-size:12.5px;line-height:1.7;margin-bottom:13px}
+.jf-actions{border-top:1px solid rgba(243,184,201,.35);padding-top:10px;margin-top:8px}
+.jf-actions .jf-icon-btn{min-width:42px;min-height:38px;border-radius:10px}
+.jf-actions .jf-textlink{min-height:38px;display:inline-flex;align-items:center}
+.jf-profile-shortcuts{display:flex;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+.jf-profile-shortcuts .jf-btn{min-height:42px;padding:10px 16px}
+
+@media(max-width:780px){
+  .journal-app{padding-top:48px;padding-bottom:88px}
+  .journal-app>.container{width:100%;max-width:none}
+  .jf-head{padding:0 14px;margin-bottom:10px;align-items:center}
+  .jf-head>div:first-child .jf-eyebrow,.jf-head>div:first-child .jf-intro{display:none}
+  .jf-head h2{font-size:27px;margin:0}
+  .jf-current{margin-left:auto}
+  .jf-current>span{font-size:11px}
+  .jf-current .jf-avatar{width:36px;height:36px}
+  .jf-secondary-links{display:none}
+
+  .jf-nav{
+    position:fixed;
+    left:8px;
+    right:8px;
+    bottom:8px;
+    top:auto;
+    z-index:80;
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:3px;
+    padding:6px;
+    border-radius:20px;
+    overflow:visible;
+    background:rgba(34,24,53,.94);
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 12px 40px rgba(10,4,18,.42);
+  }
+  .jf-nav button{
+    min-width:0;
+    min-height:52px;
+    padding:6px 3px;
+    border-radius:14px;
+    font-size:10px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    line-height:1.1;
+    gap:3px;
+    white-space:nowrap;
+  }
+  .jf-nav button:nth-child(3){
+    width:52px;
+    height:52px;
+    min-height:52px;
+    justify-self:center;
+    margin-top:-16px;
+    border-radius:50%;
+    font-size:11px;
+    background:linear-gradient(135deg,#C93C78,#E25C93);
+    color:#fff;
+    box-shadow:0 8px 20px rgba(201,60,120,.38);
+    border:3px solid #2A1F42;
+  }
+  .jf-nav button.active{background:#ffffff12;color:#FFE9A0}
+  .jf-nav button:nth-child(3).active{background:linear-gradient(135deg,#D94E88,#F177AA);color:white}
+
+  .jf-view{padding:10px 10px 0}
+  .jf-social-home{max-width:none}
+  .jf-social-topbar{position:sticky;top:0;z-index:18;background:var(--bg);margin:0 -10px 10px;padding:9px 12px;border-bottom:1px solid rgba(243,184,201,.28)}
+  .jf-social-brand strong{font-size:19px}
+  .jf-quick-compose{border-radius:15px;padding:9px;margin-bottom:18px}
+  .jf-quick-compose-input{padding:10px 12px}
+  .jf-feed-heading{margin-bottom:10px}
+  .jf-feed-heading h3{font-size:24px}
+  .jf-social-feed{gap:13px}
+  .jf-post{border-radius:15px;box-shadow:0 5px 18px rgba(71,41,93,.08)}
+  .jf-post .jf-cover{aspect-ratio:1/1}
+  .jf-post-body{padding:12px 13px 14px}
+  .jf-post h4{font-size:20px}
+  .jf-post .excerpt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .jf-actions{padding-top:8px}
+  .jf-actions .jf-icon-btn{min-width:40px;min-height:40px}
+  .jf-view-title{padding:0 2px}
+  .jf-control-row{position:sticky;top:0;z-index:12;background:var(--bg);padding:8px 0;gap:8px}
+  .jf-control-row .jf-search,.jf-control-row .jf-select{min-height:44px}
+  .jf-profile-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .jf-profile-shortcuts .jf-btn{width:100%}
+}
+
+@media(max-width:420px){
+  .jf-head{padding:0 10px}
+  .jf-head h2{font-size:24px}
+  .jf-current>span{display:none}
+  .jf-view{padding-left:7px;padding-right:7px}
+  .jf-social-topbar{margin-left:-7px;margin-right:-7px}
+  .jf-post .jf-cover{aspect-ratio:1/1}
+  .jf-post h4{font-size:19px}
+  .jf-nav{left:6px;right:6px;bottom:6px}
+}
