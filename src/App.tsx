@@ -247,9 +247,20 @@ export default function App() {
     }
   };
 
-  const handleAddStory = async (file: File, caption: string): Promise<boolean> => {
+  const handleAddStory = async (
+    file: File,
+    caption: string,
+    music?: {
+      trackId: string;
+      name: string;
+      artist: string;
+      image?: string;
+      startSeconds: number;
+      clipSeconds: 15 | 30;
+    }
+  ): Promise<boolean> => {
     try {
-      await storiesService.addStory(file, caption, currentUser);
+      await storiesService.addStory(file, caption, currentUser, music);
       setStories(storiesService.getStories());
       showToast('Story published for 24 hours ✦');
       return true;
