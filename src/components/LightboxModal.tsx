@@ -45,6 +45,7 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({ image, onClose }) 
             className="jf-lightbox-img"
             src={displaySrc}
             alt={image.caption || 'Photo'}
+            draggable={false}
           />
           <p className="jf-note" style={{ textAlign: 'center' }}>
             {image.caption || 'A little memory'}
