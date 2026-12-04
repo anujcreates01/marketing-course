@@ -1,11 +1,26 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Profile, Story } from '../types/journal';
+import {
+  isJamendoConfigured,
+  jamendoStreamUrl,
+  searchJamendoTracks,
+  type JamendoTrack,
+} from '../services/jamendoMusic';
+
+interface StoryMusicSelection {
+  trackId: string;
+  name: string;
+  artist: string;
+  image?: string;
+  startSeconds: number;
+  clipSeconds: 15 | 30;
+}
 
 interface StorySectionProps {
   stories: Story[];
   profiles: Profile[];
   currentUser: number;
-  onAddStory: (file: File, caption: string) => Promise<boolean>;
+  onAddStory: (file: File, caption: string, music?: StoryMusicSelection) => Promise<boolean>;
   onDeleteStory: (id: string) => Promise<boolean>;
   onShowToast: (message: string) => void;
 }
@@ -14,8 +29,7 @@ function remainingLabel(expiresAt: string, now: number): string {
   const ms = Math.max(0, new Date(expiresAt).getTime() - now);
   const minutes = Math.ceil(ms / 60000);
   if (minutes < 60) return `${minutes}m left`;
-  const hours = Math.ceil(minutes / 60);
-  return `${hours}h left`;
+  return `${Math.ceil(minutes / 60)}h left`;
 }
 
 export const StorySection: React.FC<StorySectionProps> = ({
@@ -33,7 +47,17 @@ export const StorySection: React.FC<StorySectionProps> = ({
   const [caption, setCaption] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [musicQuery, setMusicQuery] = useState('');
+  const [musicResults, setMusicResults] = useState<JamendoTrack[]>([]);
+  const [musicLoading, setMusicLoading] = useState(false);
+  const [selectedMusic, setSelectedMusic] = useState<JamendoTrack | null>(null);
+  const [musicStartSeconds, setMusicStartSeconds] = useState(0);
+  const [musicClipSeconds, setMusicClipSeconds] = useState<15 | 30>(30);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const storyMusicRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30000);
@@ -57,12 +81,40 @@ export const StorySection: React.FC<StorySectionProps> = ({
 
   const selected = viewerIndex === null ? null : activeStories[viewerIndex] ?? null;
 
+  useEffect(() => {
+    const audio = storyMusicRef.current;
+    if (!audio || !selected?.musicTrackId) return;
+    const start = Math.max(0, selected.musicStartSeconds ?? 0);
+    const clip = selected.musicClipSeconds ?? 30;
+    const handleTime = () => {
+      if (audio.currentTime >= start + clip) {
+        audio.pause();
+      }
+    };
+    const handleReady = () => {
+      try { audio.currentTime = start; } catch { /* browser may defer seeking */ }
+      void audio.play().catch(() => undefined);
+    };
+    audio.addEventListener('timeupdate', handleTime);
+    audio.addEventListener('canplay', handleReady, { once: true });
+    return () => {
+      audio.removeEventListener('timeupdate', handleTime);
+      audio.pause();
+    };
+  }, [selected?.id, selected?.musicTrackId, selected?.musicStartSeconds, selected?.musicClipSeconds]);
+
   const resetAdd = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl('');
     setPendingFile(null);
     setCaption('');
     setSaving(false);
+    setMusicOpen(false);
+    setMusicQuery('');
+    setMusicResults([]);
+    setSelectedMusic(null);
+    setMusicStartSeconds(0);
+    setMusicClipSeconds(30);
     setIsAddOpen(false);
   };
 
@@ -81,10 +133,43 @@ export const StorySection: React.FC<StorySectionProps> = ({
     setPreviewUrl(URL.createObjectURL(file));
   };
 
+  const searchMusic = async () => {
+    if (!musicQuery.trim()) return;
+    if (!isJamendoConfigured()) {
+      onShowToast('Music needs one-time Jamendo setup.');
+      return;
+    }
+    setMusicLoading(true);
+    try {
+      setMusicResults(await searchJamendoTracks(musicQuery));
+    } catch (error) {
+      onShowToast(error instanceof Error ? error.message : 'Music search failed.');
+    } finally {
+      setMusicLoading(false);
+    }
+  };
+
+  const chooseMusic = (track: JamendoTrack) => {
+    setSelectedMusic(track);
+    setMusicStartSeconds(0);
+    const maxClip = track.duration < 30 ? 15 : 30;
+    setMusicClipSeconds(maxClip as 15 | 30);
+  };
+
   const submitStory = async () => {
     if (!pendingFile || saving) return;
     setSaving(true);
-    const saved = await onAddStory(pendingFile, caption);
+    const music = selectedMusic
+      ? {
+          trackId: selectedMusic.id,
+          name: selectedMusic.name,
+          artist: selectedMusic.artist,
+          image: selectedMusic.image,
+          startSeconds: musicStartSeconds,
+          clipSeconds: musicClipSeconds,
+        }
+      : undefined;
+    const saved = await onAddStory(pendingFile, caption, music);
     setSaving(false);
     if (saved) resetAdd();
   };
@@ -124,7 +209,9 @@ export const StorySection: React.FC<StorySectionProps> = ({
                   )}
                 </span>
                 <span className="story-bubble-name">{author?.name ?? 'Story'}</span>
-                <span className="story-bubble-time">{remainingLabel(story.expiresAt, now)}</span>
+                <span className="story-bubble-time">
+                  {story.musicTrackId ? '♫ ' : ''}{remainingLabel(story.expiresAt, now)}
+                </span>
               </button>
             );
           })}
@@ -141,7 +228,7 @@ export const StorySection: React.FC<StorySectionProps> = ({
             <button className="story-close" type="button" onClick={resetAdd} aria-label="Close">×</button>
             <span className="section-eyebrow">24 HOURS ONLY</span>
             <h3>Add Story</h3>
-            <p>Upload one photo or video. It will disappear from the site after 24 hours.</p>
+            <p>Choose a photo/video, optionally add online music, then publish.</p>
 
             <input
               ref={fileInputRef}
@@ -161,6 +248,95 @@ export const StorySection: React.FC<StorySectionProps> = ({
                   <video src={previewUrl} controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsInline />
                 ) : (
                   <img src={previewUrl} alt="Story preview" draggable={false} />
+                )}
+              </div>
+            )}
+
+            <button type="button" className="story-music-toggle" onClick={() => setMusicOpen(open => !open)}>
+              <span>♫</span>
+              <span>{selectedMusic ? `${selectedMusic.name} · ${selectedMusic.artist}` : 'Add Music'}</span>
+              <span>{musicOpen ? '⌃' : '⌄'}</span>
+            </button>
+
+            {musicOpen && (
+              <div className="story-music-panel">
+                {!isJamendoConfigured() ? (
+                  <div className="story-music-setup">
+                    Music search is ready in the app, but needs a one-time Jamendo Client ID in Cloudflare.
+                  </div>
+                ) : (
+                  <>
+                    <div className="story-music-search">
+                      <input
+                        className="jf-input"
+                        value={musicQuery}
+                        onChange={event => setMusicQuery(event.target.value)}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            void searchMusic();
+                          }
+                        }}
+                        placeholder="Search music, artist or mood…"
+                      />
+                      <button type="button" className="jf-btn" onClick={() => void searchMusic()}>
+                        {musicLoading ? '…' : 'Search'}
+                      </button>
+                    </div>
+
+                    <div className="story-music-results">
+                      {musicResults.map(track => (
+                        <div key={track.id} className={`story-track ${selectedMusic?.id === track.id ? 'selected' : ''}`}>
+                          <img src={track.image || '/assets/sakura_hero.png'} alt="" draggable={false} />
+                          <div className="story-track-info">
+                            <strong>{track.name}</strong>
+                            <small>{track.artist}</small>
+                          </div>
+                          <audio src={track.previewUrl} controls controlsList="nodownload noremoteplayback" preload="none" />
+                          <button type="button" className="story-track-use" onClick={() => chooseMusic(track)}>
+                            {selectedMusic?.id === track.id ? '✓ Added' : 'Use'}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {selectedMusic && (
+                      <div className="story-music-editor">
+                        <div className="story-selected-track">
+                          <img src={selectedMusic.image || '/assets/sakura_hero.png'} alt="" draggable={false} />
+                          <div>
+                            <strong>{selectedMusic.name}</strong>
+                            <small>{selectedMusic.artist}</small>
+                          </div>
+                          <button type="button" onClick={() => setSelectedMusic(null)}>Remove</button>
+                        </div>
+
+                        <div className="story-clip-row">
+                          <span>Clip</span>
+                          <button type="button" className={musicClipSeconds === 15 ? 'active' : ''} onClick={() => setMusicClipSeconds(15)}>15 sec</button>
+                          <button
+                            type="button"
+                            className={musicClipSeconds === 30 ? 'active' : ''}
+                            disabled={selectedMusic.duration < 30}
+                            onClick={() => setMusicClipSeconds(30)}
+                          >
+                            30 sec
+                          </button>
+                        </div>
+
+                        <label className="story-start-label">
+                          Start at {musicStartSeconds}s
+                          <input
+                            type="range"
+                            min={0}
+                            max={Math.max(0, Math.floor(selectedMusic.duration - musicClipSeconds))}
+                            value={Math.min(musicStartSeconds, Math.max(0, Math.floor(selectedMusic.duration - musicClipSeconds)))}
+                            onChange={event => setMusicStartSeconds(Number(event.target.value))}
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -187,6 +363,7 @@ export const StorySection: React.FC<StorySectionProps> = ({
             <div className="story-progress">
               <span style={{ width: `${Math.max(0, Math.min(100, ((new Date(selected.expiresAt).getTime() - now) / (24 * 60 * 60 * 1000)) * 100))}%` }} />
             </div>
+
             <div className="story-viewer-top">
               <div className="story-viewer-author">
                 <div className="story-viewer-avatar">
@@ -223,6 +400,7 @@ export const StorySection: React.FC<StorySectionProps> = ({
                   src={selected.src}
                   controls
                   autoPlay
+                  muted={Boolean(selected.musicTrackId)}
                   playsInline
                   controlsList="nodownload noremoteplayback"
                   disablePictureInPicture
@@ -232,26 +410,27 @@ export const StorySection: React.FC<StorySectionProps> = ({
               )}
             </div>
 
+            {selected.musicTrackId && (
+              <>
+                <audio
+                  ref={storyMusicRef}
+                  src={jamendoStreamUrl(selected.musicTrackId)}
+                  preload="auto"
+                  autoPlay
+                />
+                <div className="story-now-playing">
+                  {selected.musicImage && <img src={selected.musicImage} alt="" draggable={false} />}
+                  <span>♫ <strong>{selected.musicName}</strong> · {selected.musicArtist}</span>
+                </div>
+              </>
+            )}
+
             {selected.caption && <div className="story-viewer-caption">{selected.caption}</div>}
 
             {activeStories.length > 1 && (
               <>
-                <button
-                  type="button"
-                  className="story-nav story-prev"
-                  onClick={() => setViewerIndex(index => index === null ? null : (index - 1 + activeStories.length) % activeStories.length)}
-                  aria-label="Previous story"
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  className="story-nav story-next"
-                  onClick={() => setViewerIndex(index => index === null ? null : (index + 1) % activeStories.length)}
-                  aria-label="Next story"
-                >
-                  ›
-                </button>
+                <button type="button" className="story-nav story-prev" onClick={() => setViewerIndex(index => index === null ? null : (index - 1 + activeStories.length) % activeStories.length)} aria-label="Previous story">‹</button>
+                <button type="button" className="story-nav story-next" onClick={() => setViewerIndex(index => index === null ? null : (index + 1) % activeStories.length)} aria-label="Next story">›</button>
               </>
             )}
           </div>
