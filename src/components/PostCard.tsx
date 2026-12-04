@@ -49,11 +49,12 @@ export const PostCard: React.FC<PostCardProps> = ({
       );
     }
     if (firstMedia.kind === 'video') {
-      return <video className="jf-cover" src={firstMedia.src} controls preload="metadata" />;
+      return <video className="jf-cover" src={firstMedia.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture preload="metadata" />;
     }
     return (
       <img
         className="jf-cover"
+        draggable={false}
         src={firstMedia.src}
         alt={firstMedia.caption || 'Post photograph'}
       />
