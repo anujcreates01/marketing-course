@@ -30,6 +30,7 @@ async function fromRow(row: BackgroundMusicRow): Promise<BackgroundMusicSettings
   const playbackUrl = sourceType === 'upload' && row.storage_path
     ? await resolveMediaSource(row.storage_path, null)
     : undefined;
+
   return {
     trackId: row.track_id ?? undefined,
     trackName: row.track_name ?? undefined,
@@ -50,20 +51,14 @@ class BackgroundMusicService {
       .select('*')
       .eq('id', 1)
       .single();
+
     if (error) throw error;
-    const saved = await fromRow(data as BackgroundMusicRow);
-    if (
-      current.sourceType === 'upload' &&
-      current.storagePath &&
-      current.storagePath !== saved.storagePath
-    ) {
-      await removeMediaPaths([current.storagePath]).catch(() => undefined);
-    }
-    return saved;
+    return await fromRow(data as BackgroundMusicRow);
   }
 
   async save(settings: BackgroundMusicSettings): Promise<BackgroundMusicSettings> {
     const current = await this.load();
+
     const { data, error } = await getSupabaseClient()
       .from('background_music_settings')
       .update({
@@ -82,19 +77,49 @@ class BackgroundMusicService {
       .single();
 
     if (error) throw error;
-    return await fromRow(data as BackgroundMusicRow);
+
+    const saved = await fromRow(data as BackgroundMusicRow);
+
+    if (
+      current.sourceType === 'upload' &&
+      current.storagePath &&
+      current.storagePath !== saved.storagePath
+    ) {
+      await removeMediaPaths([current.storagePath]).catch(() => undefined);
+    }
+
+    return saved;
   }
 
   async upload(file: File, volume: number): Promise<BackgroundMusicSettings> {
-    if (!file.type.startsWith('audio/')) throw new Error('Please choose an audio file.');
-    if (file.size > 50 * 1024 * 1024) throw new Error('Music file is too large. Maximum size is 50 MB.');
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const allowedExtensions = ['mp3', 'm4a', 'wav', 'aac', 'ogg', 'opus', 'flac', 'webm'];
+    if (!file.type.startsWith('audio/') && !allowedExtensions.includes(extension)) {
+      throw new Error('Please choose an audio file.');
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      throw new Error('Music file is too large. Maximum size is 50 MB.');
+    }
 
-    const current = await this.load();
-    const stored = await storeMediaSource(file, 'background-music', undefined, file.type);
+    const inferredType =
+      file.type ||
+      ({
+        mp3: 'audio/mpeg',
+        m4a: 'audio/mp4',
+        wav: 'audio/wav',
+        aac: 'audio/aac',
+        ogg: 'audio/ogg',
+        opus: 'audio/ogg',
+        flac: 'audio/flac',
+        webm: 'audio/webm',
+      } as Record<string, string>)[extension] ||
+      'audio/mpeg';
+
+    const stored = await storeMediaSource(file, 'background-music', undefined, inferredType);
     if (!stored.storagePath) throw new Error('Music could not be uploaded.');
 
     try {
-      const saved = await this.save({
+      return await this.save({
         trackName: file.name.replace(/\.[^.]+$/, ''),
         artistName: 'Uploaded by Nomita',
         volume,
@@ -102,7 +127,6 @@ class BackgroundMusicService {
         storagePath: stored.storagePath,
         fileName: file.name,
       });
-      return saved;
     } catch (error) {
       await removeMediaPaths([stored.storagePath]).catch(() => undefined);
       throw error;
@@ -110,7 +134,10 @@ class BackgroundMusicService {
   }
 
   async clear(settings: BackgroundMusicSettings): Promise<BackgroundMusicSettings> {
-    return await this.save({ volume: settings.volume, sourceType: 'jamendo' });
+    return await this.save({
+      volume: settings.volume,
+      sourceType: 'jamendo',
+    });
   }
 }
 
