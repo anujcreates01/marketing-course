@@ -398,7 +398,7 @@ export default function App() {
       document.removeEventListener('pointerdown', resumeOnInteraction);
       document.removeEventListener('keydown', resumeOnInteraction);
     };
-  }, [authState, backgroundMusic.trackId, backgroundMusic.volume, backgroundMuted]);
+  }, [authState, backgroundMusic.trackId, backgroundMusic.playbackUrl, backgroundMusic.sourceType, backgroundMusic.volume, backgroundMuted]);
 
   const handleSaveChapter = async (chapterData: Omit<Chapter, 'id'>): Promise<boolean> => {
     try {
