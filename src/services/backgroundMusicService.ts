@@ -51,10 +51,19 @@ class BackgroundMusicService {
       .eq('id', 1)
       .single();
     if (error) throw error;
-    return await fromRow(data as BackgroundMusicRow);
+    const saved = await fromRow(data as BackgroundMusicRow);
+    if (
+      current.sourceType === 'upload' &&
+      current.storagePath &&
+      current.storagePath !== saved.storagePath
+    ) {
+      await removeMediaPaths([current.storagePath]).catch(() => undefined);
+    }
+    return saved;
   }
 
   async save(settings: BackgroundMusicSettings): Promise<BackgroundMusicSettings> {
+    const current = await this.load();
     const { data, error } = await getSupabaseClient()
       .from('background_music_settings')
       .update({
@@ -93,9 +102,6 @@ class BackgroundMusicService {
         storagePath: stored.storagePath,
         fileName: file.name,
       });
-      if (current.sourceType === 'upload' && current.storagePath && current.storagePath !== stored.storagePath) {
-        await removeMediaPaths([current.storagePath]).catch(() => undefined);
-      }
       return saved;
     } catch (error) {
       await removeMediaPaths([stored.storagePath]).catch(() => undefined);
@@ -104,10 +110,7 @@ class BackgroundMusicService {
   }
 
   async clear(settings: BackgroundMusicSettings): Promise<BackgroundMusicSettings> {
-    const oldPath = settings.sourceType === 'upload' ? settings.storagePath : undefined;
-    const saved = await this.save({ volume: settings.volume, sourceType: 'jamendo' });
-    if (oldPath) await removeMediaPaths([oldPath]).catch(() => undefined);
-    return saved;
+    return await this.save({ volume: settings.volume, sourceType: 'jamendo' });
   }
 }
 
