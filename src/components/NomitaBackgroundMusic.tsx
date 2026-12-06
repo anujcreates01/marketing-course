@@ -1,0 +1,142 @@
+import React, { useState } from 'react';
+import {
+  isJamendoConfigured,
+  searchJamendoTracks,
+  type JamendoTrack,
+} from '../services/jamendoMusic';
+import type { BackgroundMusicSettings } from '../services/backgroundMusicService';
+
+interface NomitaBackgroundMusicProps {
+  settings: BackgroundMusicSettings;
+  onSave: (settings: BackgroundMusicSettings) => Promise<boolean>;
+  onShowToast: (message: string) => void;
+}
+
+export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
+  settings,
+  onSave,
+  onShowToast,
+}) => {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<JamendoTrack[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const search = async () => {
+    if (!query.trim()) return;
+    if (!isJamendoConfigured()) {
+      onShowToast('Jamendo music is not configured yet.');
+      return;
+    }
+    setLoading(true);
+    try {
+      setResults(await searchJamendoTracks(query));
+    } catch (error) {
+      onShowToast(error instanceof Error ? error.message : 'Music search failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const chooseTrack = async (track: JamendoTrack) => {
+    setSaving(true);
+    const ok = await onSave({
+      trackId: track.id,
+      trackName: track.name,
+      artistName: track.artist,
+      imageUrl: track.image,
+      volume: settings.volume,
+    });
+    setSaving(false);
+    if (ok) onShowToast('Background music updated.');
+  };
+
+  const changeVolume = async (volume: number) => {
+    setSaving(true);
+    const ok = await onSave({ ...settings, volume });
+    setSaving(false);
+    if (ok) onShowToast('Background music volume updated.');
+  };
+
+  const removeTrack = async () => {
+    setSaving(true);
+    const ok = await onSave({ volume: settings.volume });
+    setSaving(false);
+    if (ok) onShowToast('Background music removed.');
+  };
+
+  return (
+    <div className="bg-music-panel">
+      <div className="bg-music-panel-head">
+        <div>
+          <span className="jf-eyebrow">NOMITA ONLY</span>
+          <h4>Background Music</h4>
+          <p>Choose the song that plays automatically when either profile opens.</p>
+        </div>
+        <span className="bg-music-badge">♫</span>
+      </div>
+
+      {settings.trackId ? (
+        <div className="bg-music-current">
+          {settings.imageUrl && <img src={settings.imageUrl} alt="" draggable={false} />}
+          <div>
+            <strong>{settings.trackName}</strong>
+            <small>{settings.artistName}</small>
+          </div>
+          <button type="button" className="jf-btn" onClick={() => void removeTrack()} disabled={saving}>
+            Remove
+          </button>
+        </div>
+      ) : (
+        <div className="bg-music-empty">No background song selected yet.</div>
+      )}
+
+      <label className="bg-music-volume">
+        <span>Master volume <strong>{Math.round(settings.volume * 100)}%</strong></span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={Math.round(settings.volume * 100)}
+          onChange={(event) => void changeVolume(Number(event.target.value) / 100)}
+          disabled={saving}
+        />
+      </label>
+
+      <div className="bg-music-search">
+        <input
+          className="jf-input"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void search();
+            }
+          }}
+          placeholder="Search background music…"
+        />
+        <button type="button" className="jf-btn" onClick={() => void search()}>
+          {loading ? 'Searching…' : 'Search'}
+        </button>
+      </div>
+
+      <div className="bg-music-results">
+        {results.map((track) => (
+          <div className="bg-music-result" key={track.id}>
+            <img src={track.image || '/assets/sakura_hero.png'} alt="" draggable={false} />
+            <div>
+              <strong>{track.name}</strong>
+              <small>{track.artist}</small>
+            </div>
+            <audio src={track.previewUrl} controls controlsList="nodownload noremoteplayback" preload="none" />
+            <button type="button" className="bg-music-use" onClick={() => void chooseTrack(track)} disabled={saving}>
+              Use
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
