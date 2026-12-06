@@ -46,6 +46,9 @@ interface JournalAppProps {
   onShowToast: (message: string) => void;
   backgroundMusic: BackgroundMusicSettings;
   onSaveBackgroundMusic: (settings: BackgroundMusicSettings) => Promise<boolean>;
+  onUploadBackgroundMusic: (file: File) => Promise<boolean>;
+  onRemoveBackgroundMusic: () => Promise<boolean>;
+  onPreviewBackgroundVolume: (volume: number) => void;
 }
 
 export const JournalApp: React.FC<JournalAppProps> = ({
@@ -71,6 +74,9 @@ export const JournalApp: React.FC<JournalAppProps> = ({
   onShowToast,
   backgroundMusic,
   onSaveBackgroundMusic,
+  onUploadBackgroundMusic,
+  onRemoveBackgroundMusic,
+  onPreviewBackgroundVolume,
 }) => {
   const currentProfile = profiles[currentUser] || profiles[0];
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
@@ -251,6 +257,9 @@ export const JournalApp: React.FC<JournalAppProps> = ({
               onGoToTab={(tab) => handleTabNavigate(tab)}
               backgroundMusic={backgroundMusic}
               onSaveBackgroundMusic={onSaveBackgroundMusic}
+              onUploadBackgroundMusic={onUploadBackgroundMusic}
+              onRemoveBackgroundMusic={onRemoveBackgroundMusic}
+              onPreviewBackgroundVolume={onPreviewBackgroundVolume}
             />
           ) : activeTab === 'settings' ? (
             <JournalSettings
