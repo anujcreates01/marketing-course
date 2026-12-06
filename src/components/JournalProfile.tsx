@@ -17,6 +17,9 @@ interface JournalProfileProps {
   onGoToTab: (tab: 'timeline' | 'settings') => void;
   backgroundMusic: BackgroundMusicSettings;
   onSaveBackgroundMusic: (settings: BackgroundMusicSettings) => Promise<boolean>;
+  onUploadBackgroundMusic: (file: File) => Promise<boolean>;
+  onRemoveBackgroundMusic: () => Promise<boolean>;
+  onPreviewBackgroundVolume: (volume: number) => void;
 }
 
 export const JournalProfile: React.FC<JournalProfileProps> = ({
@@ -31,6 +34,9 @@ export const JournalProfile: React.FC<JournalProfileProps> = ({
   onGoToTab,
   backgroundMusic,
   onSaveBackgroundMusic,
+  onUploadBackgroundMusic,
+  onRemoveBackgroundMusic,
+  onPreviewBackgroundVolume,
 }) => {
   const currentProfile = profiles[currentUser] || profiles[0];
   const [name, setName] = useState(currentProfile.name);
@@ -147,6 +153,9 @@ export const JournalProfile: React.FC<JournalProfileProps> = ({
         <NomitaBackgroundMusic
           settings={backgroundMusic}
           onSave={onSaveBackgroundMusic}
+          onUpload={onUploadBackgroundMusic}
+          onRemove={onRemoveBackgroundMusic}
+          onPreviewVolume={onPreviewBackgroundVolume}
           onShowToast={onShowToast}
         />
       )}
