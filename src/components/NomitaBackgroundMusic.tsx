@@ -9,12 +9,18 @@ import type { BackgroundMusicSettings } from '../services/backgroundMusicService
 interface NomitaBackgroundMusicProps {
   settings: BackgroundMusicSettings;
   onSave: (settings: BackgroundMusicSettings) => Promise<boolean>;
+  onUpload: (file: File) => Promise<boolean>;
+  onRemove: () => Promise<boolean>;
+  onPreviewVolume: (volume: number) => void;
   onShowToast: (message: string) => void;
 }
 
 export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
   settings,
   onSave,
+  onUpload,
+  onRemove,
+  onPreviewVolume,
   onShowToast,
 }) => {
   const [query, setQuery] = useState('');
@@ -22,6 +28,7 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [localVolume, setLocalVolume] = useState(settings.volume);
+  const uploadInputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setLocalVolume(settings.volume);
@@ -65,9 +72,21 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
 
   const removeTrack = async () => {
     setSaving(true);
-    const ok = await onSave({ volume: settings.volume });
+    const ok = await onRemove();
     setSaving(false);
     if (ok) onShowToast('Background music removed.');
+  };
+
+  const handleUpload = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith('audio/')) {
+      onShowToast('Please choose an audio file.');
+      return;
+    }
+    setSaving(true);
+    const ok = await onUpload(file);
+    setSaving(false);
+    if (ok) onShowToast('Local background music uploaded.');
   };
 
   return (
@@ -108,6 +127,30 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
           disabled={saving}
         />
       </label>
+
+      <div className="bg-music-upload-row">
+        <input
+          ref={uploadInputRef}
+          type="file"
+          accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac,.webm"
+          hidden
+          onChange={(event) => {
+            void handleUpload(event.target.files?.[0]);
+            event.currentTarget.value = '';
+          }}
+        />
+        <button
+          type="button"
+          className="jf-btn bg-music-upload-btn"
+          onClick={() => uploadInputRef.current?.click()}
+          disabled={saving}
+        >
+          ⬆ Upload from phone / computer
+        </button>
+        <span>MP3, M4A, WAV, AAC, OGG, FLAC, WebM · max 50 MB</span>
+      </div>
+
+      <div className="bg-music-divider"><span>or choose online music</span></div>
 
       <div className="bg-music-search">
         <input
