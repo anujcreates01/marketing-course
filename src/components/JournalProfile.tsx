@@ -2,6 +2,8 @@ import React, { useState, useRef } from 'react';
 import { Post, Profile } from '../types/journal';
 import { UserAvatar } from './UserAvatar';
 import { PostCard } from './PostCard';
+import { NomitaBackgroundMusic } from './NomitaBackgroundMusic';
+import type { BackgroundMusicSettings } from '../services/backgroundMusicService';
 
 interface JournalProfileProps {
   profiles: Profile[];
@@ -13,6 +15,8 @@ interface JournalProfileProps {
   onToggleBookmark: (id: number) => void;
   onShowToast: (message: string) => void;
   onGoToTab: (tab: 'timeline' | 'settings') => void;
+  backgroundMusic: BackgroundMusicSettings;
+  onSaveBackgroundMusic: (settings: BackgroundMusicSettings) => Promise<boolean>;
 }
 
 export const JournalProfile: React.FC<JournalProfileProps> = ({
@@ -25,6 +29,8 @@ export const JournalProfile: React.FC<JournalProfileProps> = ({
   onToggleBookmark,
   onShowToast,
   onGoToTab,
+  backgroundMusic,
+  onSaveBackgroundMusic,
 }) => {
   const currentProfile = profiles[currentUser] || profiles[0];
   const [name, setName] = useState(currentProfile.name);
@@ -136,6 +142,14 @@ export const JournalProfile: React.FC<JournalProfileProps> = ({
           </div>
         </form>
       </div>
+
+      {currentUser === 0 && (
+        <NomitaBackgroundMusic
+          settings={backgroundMusic}
+          onSave={onSaveBackgroundMusic}
+          onShowToast={onShowToast}
+        />
+      )}
 
       <div className="jf-section-heading">
         <h4>Your stories</h4>
