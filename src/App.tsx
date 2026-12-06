@@ -314,15 +314,6 @@ export default function App() {
     try {
       const saved = await backgroundMusicService.save(settings);
       setBackgroundMusic(saved);
-      const audio = backgroundAudioRef.current;
-      if (audio) {
-        audio.volume = saved.volume;
-        if (saved.trackId && authState === 'unlocked' && !backgroundMuted) {
-          window.requestAnimationFrame(() => {
-            void audio.play().catch(() => undefined);
-          });
-        }
-      }
       return true;
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Background music could not be saved.');
