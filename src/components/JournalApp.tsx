@@ -9,6 +9,7 @@ import { JournalTimeline } from './JournalTimeline';
 import { JournalProfile } from './JournalProfile';
 import { JournalSettings } from './JournalSettings';
 import { JournalPostView } from './JournalPostView';
+import type { BackgroundMusicSettings } from '../services/backgroundMusicService';
 
 interface JournalAppProps {
   posts: Post[];
@@ -43,6 +44,8 @@ interface JournalAppProps {
   onUpdateProfile: (userId: number, data: Partial<Profile>) => Promise<boolean>;
   onOpenLightbox: (src: string, caption?: string) => void;
   onShowToast: (message: string) => void;
+  backgroundMusic: BackgroundMusicSettings;
+  onSaveBackgroundMusic: (settings: BackgroundMusicSettings) => Promise<boolean>;
 }
 
 export const JournalApp: React.FC<JournalAppProps> = ({
@@ -66,6 +69,8 @@ export const JournalApp: React.FC<JournalAppProps> = ({
   onUpdateProfile,
   onOpenLightbox,
   onShowToast,
+  backgroundMusic,
+  onSaveBackgroundMusic,
 }) => {
   const currentProfile = profiles[currentUser] || profiles[0];
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
@@ -244,6 +249,8 @@ export const JournalApp: React.FC<JournalAppProps> = ({
               onToggleBookmark={onToggleBookmark}
               onShowToast={onShowToast}
               onGoToTab={(tab) => handleTabNavigate(tab)}
+              backgroundMusic={backgroundMusic}
+              onSaveBackgroundMusic={onSaveBackgroundMusic}
             />
           ) : activeTab === 'settings' ? (
             <JournalSettings
