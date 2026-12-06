@@ -120,7 +120,7 @@ export default function App() {
 
   const handleSelectProfile = (id: number) => {
     setBackgroundMuted(false);
-    if (backgroundAudioRef.current && backgroundMusic.trackId) {
+    if (backgroundAudioRef.current && (backgroundMusic.trackId || backgroundMusic.playbackUrl)) {
       backgroundAudioRef.current.muted = false;
       backgroundAudioRef.current.volume = backgroundMusic.volume;
       void backgroundAudioRef.current.play().catch(() => undefined);
@@ -321,6 +321,45 @@ export default function App() {
     }
   };
 
+  const handleUploadBackgroundMusic = async (file: File): Promise<boolean> => {
+    if (currentUser !== 0) {
+      showToast('Only Nomita can upload background music.');
+      return false;
+    }
+    try {
+      const saved = await backgroundMusicService.upload(file, backgroundMusic.volume);
+      setBackgroundMusic(saved);
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Background music upload failed.');
+      return false;
+    }
+  };
+
+  const handleRemoveBackgroundMusic = async (): Promise<boolean> => {
+    if (currentUser !== 0) {
+      showToast('Only Nomita can remove background music.');
+      return false;
+    }
+    try {
+      const saved = await backgroundMusicService.clear(backgroundMusic);
+      backgroundAudioRef.current?.pause();
+      setBackgroundMusic(saved);
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Background music could not be removed.');
+      return false;
+    }
+  };
+
+  const handlePreviewBackgroundVolume = (volume: number) => {
+    const safeVolume = Math.min(1, Math.max(0, volume));
+    setBackgroundMusic((prev) => ({ ...prev, volume: safeVolume }));
+    if (backgroundAudioRef.current) {
+      backgroundAudioRef.current.volume = safeVolume;
+    }
+  };
+
   const toggleBackgroundMute = () => {
     const audio = backgroundAudioRef.current;
     const nextMuted = !backgroundMuted;
@@ -341,7 +380,7 @@ export default function App() {
   }, [backgroundMusic.volume, backgroundMuted]);
 
   useEffect(() => {
-    if (authState !== 'unlocked' || !backgroundMusic.trackId || backgroundMuted) return;
+    if (authState !== 'unlocked' || !(backgroundMusic.trackId || backgroundMusic.playbackUrl) || backgroundMuted) return;
     const audio = backgroundAudioRef.current;
     if (!audio) return;
 
@@ -493,22 +532,25 @@ export default function App() {
             onShowToast={showToast}
             backgroundMusic={backgroundMusic}
             onSaveBackgroundMusic={handleSaveBackgroundMusic}
+            onUploadBackgroundMusic={handleUploadBackgroundMusic}
+            onRemoveBackgroundMusic={handleRemoveBackgroundMusic}
+            onPreviewBackgroundVolume={handlePreviewBackgroundVolume}
           />
         </main>
 
         <Footer />
       </div>
 
-      {backgroundMusic.trackId && (
+      {(backgroundMusic.trackId || backgroundMusic.playbackUrl) && (
         <audio
           ref={backgroundAudioRef}
-          src={jamendoStreamUrl(backgroundMusic.trackId)}
+          src={backgroundMusic.sourceType === 'upload' ? backgroundMusic.playbackUrl : jamendoStreamUrl(backgroundMusic.trackId ?? '')}
           loop
           preload="auto"
         />
       )}
 
-      {authState === 'unlocked' && backgroundMusic.trackId && (
+      {authState === 'unlocked' && (backgroundMusic.trackId || backgroundMusic.playbackUrl) && (
         <button
           type="button"
           className={`background-mute-button ${backgroundMuted ? 'is-muted' : ''}`}
