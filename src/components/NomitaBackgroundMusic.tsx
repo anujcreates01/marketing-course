@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   isJamendoConfigured,
   searchJamendoTracks,
@@ -21,6 +21,11 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
   const [results, setResults] = useState<JamendoTrack[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [localVolume, setLocalVolume] = useState(settings.volume);
+
+  useEffect(() => {
+    setLocalVolume(settings.volume);
+  }, [settings.volume]);
 
   const search = async () => {
     if (!query.trim()) return;
@@ -51,9 +56,9 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
     if (ok) onShowToast('Background music updated.');
   };
 
-  const changeVolume = async (volume: number) => {
+  const commitVolume = async () => {
     setSaving(true);
-    const ok = await onSave({ ...settings, volume });
+    const ok = await onSave({ ...settings, volume: localVolume });
     setSaving(false);
     if (ok) onShowToast('Background music volume updated.');
   };
