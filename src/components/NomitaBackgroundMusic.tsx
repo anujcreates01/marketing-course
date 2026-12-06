@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   isJamendoConfigured,
   searchJamendoTracks,
@@ -28,7 +28,7 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [localVolume, setLocalVolume] = useState(settings.volume);
-  const uploadInputRef = React.useRef<HTMLInputElement>(null);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setLocalVolume(settings.volume);
@@ -40,6 +40,7 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
       onShowToast('Jamendo music is not configured yet.');
       return;
     }
+
     setLoading(true);
     try {
       setResults(await searchJamendoTracks(query));
@@ -57,13 +58,15 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
       trackName: track.name,
       artistName: track.artist,
       imageUrl: track.image,
-      volume: settings.volume,
+      volume: localVolume,
+      sourceType: 'jamendo',
     });
     setSaving(false);
     if (ok) onShowToast('Background music updated.');
   };
 
   const commitVolume = async () => {
+    if (saving) return;
     setSaving(true);
     const ok = await onSave({ ...settings, volume: localVolume });
     setSaving(false);
@@ -79,15 +82,21 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
 
   const handleUpload = async (file?: File) => {
     if (!file) return;
-    if (!file.type.startsWith('audio/')) {
+
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const allowed = ['mp3', 'm4a', 'wav', 'aac', 'ogg', 'opus', 'flac', 'webm'];
+    if (!file.type.startsWith('audio/') && !allowed.includes(extension)) {
       onShowToast('Please choose an audio file.');
       return;
     }
+
     setSaving(true);
     const ok = await onUpload(file);
     setSaving(false);
     if (ok) onShowToast('Local background music uploaded.');
   };
+
+  const hasTrack = Boolean(settings.trackId || settings.playbackUrl || settings.storagePath);
 
   return (
     <div className="bg-music-panel">
@@ -100,12 +109,20 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
         <span className="bg-music-badge">♫</span>
       </div>
 
-      {settings.trackId ? (
+      {hasTrack ? (
         <div className="bg-music-current">
-          {settings.imageUrl && <img src={settings.imageUrl} alt="" draggable={false} />}
+          {settings.imageUrl ? (
+            <img src={settings.imageUrl} alt="" draggable={false} />
+          ) : (
+            <div className="bg-music-local-icon" aria-hidden="true">♫</div>
+          )}
           <div>
-            <strong>{settings.trackName}</strong>
-            <small>{settings.artistName}</small>
+            <strong>{settings.trackName || settings.fileName || 'Background music'}</strong>
+            <small>
+              {settings.sourceType === 'upload'
+                ? 'Uploaded from device'
+                : settings.artistName || 'Online music'}
+            </small>
           </div>
           <button type="button" className="jf-btn" onClick={() => void removeTrack()} disabled={saving}>
             Remove
@@ -116,15 +133,27 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
       )}
 
       <label className="bg-music-volume">
-        <span>Master volume <strong>{Math.round(settings.volume * 100)}%</strong></span>
+        <span>
+          Master volume
+          <strong>{Math.round(localVolume * 100)}%</strong>
+        </span>
         <input
           type="range"
           min={0}
           max={100}
           step={1}
-          value={Math.round(settings.volume * 100)}
-          onChange={(event) => void changeVolume(Number(event.target.value) / 100)}
-          disabled={saving}
+          value={Math.round(localVolume * 100)}
+          onChange={(event) => {
+            const next = Number(event.target.value) / 100;
+            setLocalVolume(next);
+            onPreviewVolume(next);
+          }}
+          onPointerUp={() => void commitVolume()}
+          onMouseUp={() => void commitVolume()}
+          onTouchEnd={() => void commitVolume()}
+          onBlur={() => void commitVolume()}
+          onKeyUp={() => void commitVolume()}
+          aria-label="Background music volume"
         />
       </label>
 
@@ -145,7 +174,7 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
           onClick={() => uploadInputRef.current?.click()}
           disabled={saving}
         >
-          ⬆ Upload from phone / computer
+          ⬆ Upload music from phone / computer
         </button>
         <span>MP3, M4A, WAV, AAC, OGG, FLAC, WebM · max 50 MB</span>
       </div>
@@ -163,9 +192,9 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
               void search();
             }
           }}
-          placeholder="Search background music…"
+          placeholder="Search online background music…"
         />
-        <button type="button" className="jf-btn" onClick={() => void search()}>
+        <button type="button" className="jf-btn" onClick={() => void search()} disabled={loading}>
           {loading ? 'Searching…' : 'Search'}
         </button>
       </div>
@@ -178,8 +207,18 @@ export const NomitaBackgroundMusic: React.FC<NomitaBackgroundMusicProps> = ({
               <strong>{track.name}</strong>
               <small>{track.artist}</small>
             </div>
-            <audio src={track.previewUrl} controls controlsList="nodownload noremoteplayback" preload="none" />
-            <button type="button" className="bg-music-use" onClick={() => void chooseTrack(track)} disabled={saving}>
+            <audio
+              src={track.previewUrl}
+              controls
+              controlsList="nodownload noremoteplayback"
+              preload="none"
+            />
+            <button
+              type="button"
+              className="bg-music-use"
+              onClick={() => void chooseTrack(track)}
+              disabled={saving}
+            >
               Use
             </button>
           </div>
