@@ -3,6 +3,8 @@ import { Post, Profile, JournalTab, Chapter, MediaItem, AudioItem, Story } from 
 import { journalService } from './services/supabaseJournalService';
 import { storyService } from './services/supabaseStoryService';
 import { storiesService } from './services/supabaseStoriesService';
+import { backgroundMusicService, type BackgroundMusicSettings } from './services/backgroundMusicService';
+import { jamendoStreamUrl } from './services/jamendoMusic';
 import { clearLegacyStoredAuthSession, getSharedAuthEmail, getSupabaseClient } from './lib/supabase';
 import { PasswordGate } from './components/PasswordGate';
 import { ProfilePicker } from './components/ProfilePicker';
@@ -28,6 +30,8 @@ export default function App() {
   const [posts, setPosts] = useState<Post[]>(() => journalService.getPosts(0));
   const [chapters, setChapters] = useState<Chapter[]>(() => storyService.getChapters());
   const [stories, setStories] = useState<Story[]>([]);
+  const [backgroundMusic, setBackgroundMusic] = useState<BackgroundMusicSettings>({ volume: 0.35 });
+  const [backgroundMuted, setBackgroundMuted] = useState(false);
   const [isAddChapterOpen, setIsAddChapterOpen] = useState(false);
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
   const [activeTab, setActiveTab] = useState<JournalTab>('home');
@@ -38,6 +42,7 @@ export default function App() {
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
   const realtimeCleanupRef = useRef<Array<() => void>>([]);
+  const backgroundAudioRef = useRef<HTMLAudioElement | null>(null);
 
   // Manage body class for locked state
   useEffect(() => {
@@ -94,8 +99,14 @@ export default function App() {
       const db = getSupabaseClient();
       const { error } = await db.auth.signInWithPassword({ email: getSharedAuthEmail(), password });
       if (error) return false;
-      await Promise.all([journalService.load(), storyService.load(), storiesService.load()]);
+      const [, , , loadedBackgroundMusic] = await Promise.all([
+        journalService.load(),
+        storyService.load(),
+        storiesService.load(),
+        backgroundMusicService.load(),
+      ]);
       setStories(storiesService.getStories());
+      setBackgroundMusic(loadedBackgroundMusic);
       setAuthState('profile_picker');
       if (!realtimeCleanupRef.current.length) realtimeCleanupRef.current = [journalService.startRealtime(() => {}), storyService.startRealtime()];
       try { await storyService.importLocalData(); }
@@ -108,6 +119,12 @@ export default function App() {
   };
 
   const handleSelectProfile = (id: number) => {
+    setBackgroundMuted(false);
+    if (backgroundAudioRef.current && backgroundMusic.trackId) {
+      backgroundAudioRef.current.muted = false;
+      backgroundAudioRef.current.volume = backgroundMusic.volume;
+      void backgroundAudioRef.current.play().catch(() => undefined);
+    }
     setCurrentUser(id);
     setPosts(journalService.getPosts(id));
     setActivePostId(null);
@@ -121,6 +138,7 @@ export default function App() {
   };
 
   const handleSwitchProfile = () => {
+    backgroundAudioRef.current?.pause();
     setActivePostId(null);
     setActiveTab('home');
     setSelectedChapter(null);
@@ -131,6 +149,7 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    backgroundAudioRef.current?.pause();
     realtimeCleanupRef.current.forEach(cleanup => cleanup());
     realtimeCleanupRef.current = [];
     const { error } = await getSupabaseClient().auth.signOut();
@@ -286,6 +305,71 @@ export default function App() {
     }
   };
 
+
+  const handleSaveBackgroundMusic = async (settings: BackgroundMusicSettings): Promise<boolean> => {
+    if (currentUser !== 0) {
+      showToast('Only Nomita can change the background music.');
+      return false;
+    }
+    try {
+      const saved = await backgroundMusicService.save(settings);
+      setBackgroundMusic(saved);
+      const audio = backgroundAudioRef.current;
+      if (audio) {
+        audio.volume = saved.volume;
+        if (saved.trackId && authState === 'unlocked' && !backgroundMuted) {
+          window.requestAnimationFrame(() => {
+            void audio.play().catch(() => undefined);
+          });
+        }
+      }
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Background music could not be saved.');
+      return false;
+    }
+  };
+
+  const toggleBackgroundMute = () => {
+    const audio = backgroundAudioRef.current;
+    const nextMuted = !backgroundMuted;
+    setBackgroundMuted(nextMuted);
+    if (!audio) return;
+    audio.muted = nextMuted;
+    if (!nextMuted) {
+      audio.volume = backgroundMusic.volume;
+      void audio.play().catch(() => undefined);
+    }
+  };
+
+  useEffect(() => {
+    const audio = backgroundAudioRef.current;
+    if (!audio) return;
+    audio.volume = backgroundMusic.volume;
+    audio.muted = backgroundMuted;
+  }, [backgroundMusic.volume, backgroundMuted]);
+
+  useEffect(() => {
+    if (authState !== 'unlocked' || !backgroundMusic.trackId || backgroundMuted) return;
+    const audio = backgroundAudioRef.current;
+    if (!audio) return;
+
+    const tryPlay = () => {
+      audio.volume = backgroundMusic.volume;
+      audio.muted = false;
+      void audio.play().catch(() => undefined);
+    };
+
+    tryPlay();
+    const resumeOnInteraction = () => tryPlay();
+    document.addEventListener('pointerdown', resumeOnInteraction, { once: true });
+    document.addEventListener('keydown', resumeOnInteraction, { once: true });
+    return () => {
+      document.removeEventListener('pointerdown', resumeOnInteraction);
+      document.removeEventListener('keydown', resumeOnInteraction);
+    };
+  }, [authState, backgroundMusic.trackId, backgroundMusic.volume, backgroundMuted]);
+
   const handleSaveChapter = async (chapterData: Omit<Chapter, 'id'>): Promise<boolean> => {
     try {
       await storyService.addChapter(chapterData, currentUser);
@@ -416,11 +500,34 @@ export default function App() {
             onUpdateProfile={handleUpdateProfile}
             onOpenLightbox={(src, caption) => setLightboxImage({ src, caption })}
             onShowToast={showToast}
+            backgroundMusic={backgroundMusic}
+            onSaveBackgroundMusic={handleSaveBackgroundMusic}
           />
         </main>
 
         <Footer />
       </div>
+
+      {backgroundMusic.trackId && (
+        <audio
+          ref={backgroundAudioRef}
+          src={jamendoStreamUrl(backgroundMusic.trackId)}
+          loop
+          preload="auto"
+        />
+      )}
+
+      {authState === 'unlocked' && backgroundMusic.trackId && (
+        <button
+          type="button"
+          className={`background-mute-button ${backgroundMuted ? 'is-muted' : ''}`}
+          onClick={toggleBackgroundMute}
+          aria-label={backgroundMuted ? 'Unmute background music' : 'Mute background music'}
+          title={backgroundMuted ? 'Unmute music' : 'Mute music'}
+        >
+          <span aria-hidden="true">{backgroundMuted ? '🔇' : '🔊'}</span>
+        </button>
+      )}
 
       {/* Dialog Modals */}
       <ChapterModal
