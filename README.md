@@ -73,3 +73,25 @@ To run this application on Windows (or macOS / Linux):
 - **Legacy data**: Original posts, chapters, and snapshots were seeded in Supabase. Legacy chapters and snapshots with unknown authors remain unattributed. Browser-stored chapters and snapshots are imported after sign-in without deleting the local copy.
 - **Security limitation**: Nomita and Shizuka currently share one Supabase Auth user. Display profile controls do not verify which person is using the app, so drafts and author-only mutations are prototype-level restrictions until separate Auth identities and person-specific RLS are implemented. The profile passcode is read from build configuration but is still visible in a browser bundle; it is not secure person-level authentication.
 - **Cloudflare Pages build settings**: build command `npm run build`; output directory `dist`. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_AUTH_EMAIL`, and `VITE_NOMITA_PROFILE_PASSCODE` in the build environment. The publishable key is a browser key; never use a service-role key in this frontend.
+
+
+## Cloudflare R2 media migration (safe dual-storage mode)
+
+The app now supports a dual media backend:
+- Existing media paths without a prefix continue to use the private Supabase `journal-media` bucket.
+- New R2 media paths are stored as `r2:<object-key>` and are served through private Cloudflare Pages Functions.
+- R2 mode is intentionally OFF until Cloudflare is configured. Enable it with `VITE_MEDIA_BACKEND=r2` only after the Pages R2 binding and signing secret are present.
+
+Required Cloudflare Pages configuration:
+- R2 bucket binding name: `MEDIA_BUCKET`
+- Secret variable: `MEDIA_SIGNING_SECRET`
+- Existing build variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are also used by Pages Functions to validate the current Supabase Auth session.
+- Build variable to enable new R2 uploads: `VITE_MEDIA_BACKEND=r2`
+
+Private media endpoints:
+- `POST /api/media/upload`
+- `GET /api/media/sign`
+- `GET /api/media/file`
+- `DELETE /api/media/delete`
+
+Do not make the R2 bucket public. Existing Supabase files should be migrated only after R2 upload/read/delete is verified in production.
