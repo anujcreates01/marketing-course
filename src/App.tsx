@@ -97,8 +97,40 @@ export default function App() {
   const handleUnlockPassword = async (password: string): Promise<boolean> => {
     try {
       const db = getSupabaseClient();
-      const { error } = await db.auth.signInWithPassword({ email: getSharedAuthEmail(), password });
+      const { data: authData, error } = await db.auth.signInWithPassword({ email: getSharedAuthEmail(), password });
       if (error) return false;
+
+      if (
+        String(import.meta.env.VITE_MEDIA_BACKEND ?? '').toLowerCase() === 'r2' &&
+        authData.session?.access_token
+      ) {
+        try {
+          const migrationResponse = await fetch('/api/media/migrate', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${authData.session.access_token}`,
+            },
+          });
+          if (migrationResponse.ok || migrationResponse.status === 207) {
+            const migration = await migrationResponse.json() as {
+              found?: number;
+              committed?: number;
+              failures?: Array<{ path: string; error: string }>;
+            };
+            if ((migration.committed ?? 0) > 0) {
+              showToast(`Moved ${migration.committed} old media files to Cloudflare R2.`);
+            }
+            if (migration.failures?.length) {
+              console.warn('Some media migration items failed:', migration.failures);
+            }
+          } else {
+            console.warn('Old media migration request failed:', await migrationResponse.text());
+          }
+        } catch (migrationError) {
+          console.warn('Old media migration could not run:', migrationError);
+        }
+      }
+
       const [, , , loadedBackgroundMusic] = await Promise.all([
         journalService.load(),
         storyService.load(),
