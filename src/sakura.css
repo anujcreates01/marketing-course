@@ -1530,3 +1530,229 @@ body.demo-locked {overflow:hidden}
   .jf-main .jf-view{padding-left:0;padding-right:0}
   .jf-main .jf-social-topbar{margin-left:0;margin-right:0}
 }
+
+
+/* Instagram-inspired dark Inbox redesign */
+.jf-inbox-instagram{
+  max-width:none!important;
+  min-height:650px;
+  display:grid;
+  grid-template-columns:320px minmax(0,1fr);
+  border:1px solid rgba(255,255,255,.09);
+  background:#121019;
+  color:#fff;
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:0 18px 50px rgba(10,5,18,.28);
+}
+.jf-inbox-list{
+  min-width:0;
+  border-right:1px solid rgba(255,255,255,.09);
+  background:#17131f;
+  display:flex;
+  flex-direction:column;
+}
+.jf-inbox-list-head{
+  min-height:86px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:17px 18px;
+  border-bottom:1px solid rgba(255,255,255,.07);
+}
+.jf-inbox-list-head .jf-eyebrow{color:#ef8db6!important;letter-spacing:.16em}
+.jf-inbox-list-head h3{
+  margin:2px 0 0;
+  color:#fff;
+  font:600 22px "Playfair Display",serif;
+}
+.jf-compose-mark{
+  width:36px;height:36px;border-radius:50%;
+  display:grid;place-items:center;
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.04);
+  color:#fff;font-size:16px;
+}
+.jf-inbox-search{
+  margin:12px 14px 10px;
+  min-height:40px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:0 13px;
+  border-radius:11px;
+  background:#26222e;
+  color:#9f96aa;
+  font:500 11px Poppins,sans-serif;
+}
+.jf-conversation-card{
+  width:100%;
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr) auto;
+  gap:10px;
+  align-items:center;
+  padding:12px 14px;
+  border:0;
+  background:transparent;
+  color:#fff;
+  text-align:left;
+}
+.jf-conversation-card.active{background:#26222d}
+.jf-conversation-copy{min-width:0}
+.jf-conversation-copy strong,
+.jf-conversation-copy small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jf-conversation-copy strong{font:600 12px Poppins,sans-serif;color:#fff}
+.jf-conversation-copy small{margin-top:3px;color:#aaa1b3;font:500 9.5px Poppins,sans-serif}
+.jf-conversation-card time{color:#7f7689;font:500 8.5px Poppins,sans-serif}
+.jf-inbox-chat{
+  min-width:0;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  background:#0f0d14;
+}
+.jf-inbox-instagram .jf-inbox-head{
+  min-height:86px;
+  padding:14px 18px;
+  background:#121019;
+  border-bottom:1px solid rgba(255,255,255,.09);
+}
+.jf-inbox-instagram .jf-inbox-person h3{color:#fff;font-size:18px}
+.jf-inbox-instagram .jf-inbox-person small{color:#92899d}
+.jf-inbox-instagram .jf-inbox-person .jf-eyebrow{display:none}
+.jf-inbox-instagram .jf-inbox-heart{
+  background:transparent;
+  border:1px solid rgba(255,255,255,.13);
+  color:#f397bc;
+}
+.jf-inbox-instagram .jf-chat-window{
+  min-height:480px;
+  max-height:64vh;
+  padding:20px 18px 10px;
+  background:
+    radial-gradient(circle at 50% -20%,rgba(194,76,143,.09),transparent 38%),
+    #0f0d14;
+}
+.jf-inbox-instagram .jf-chat-day span{
+  background:transparent;
+  color:#756d7e;
+  font-size:8.5px;
+}
+.jf-inbox-instagram .jf-chat-row.theirs .jf-chat-bubble{
+  background:#2b2731;
+  border:0;
+  color:#fff;
+}
+.jf-inbox-instagram .jf-chat-row.mine .jf-chat-bubble{
+  background:linear-gradient(135deg,#4f2e8e,#c13e83);
+  color:#fff;
+}
+.jf-inbox-instagram .jf-chat-bubble{
+  box-shadow:none;
+  max-width:min(68%,560px);
+}
+.jf-inbox-instagram .jf-chat-bubble p{color:inherit}
+.jf-inbox-instagram .jf-chat-row.theirs .jf-chat-meta{color:#9a919f}
+.jf-inbox-instagram .jf-chat-empty{color:#8d8495}
+.jf-inbox-instagram .jf-chat-empty strong{color:#fff}
+.jf-inbox-instagram .jf-chat-compose{
+  grid-template-columns:minmax(0,1fr) 44px;
+  padding:11px 14px 9px;
+  background:#0f0d14;
+  border-top:1px solid rgba(255,255,255,.07);
+}
+.jf-inbox-instagram .jf-chat-compose textarea{
+  min-height:44px;
+  border-radius:24px;
+  border:1px solid rgba(255,255,255,.18);
+  background:#15121a;
+  color:#fff;
+  padding:11px 15px;
+}
+.jf-inbox-instagram .jf-chat-compose textarea::placeholder{color:#77707f}
+.jf-inbox-instagram .jf-chat-compose textarea:focus{
+  border-color:rgba(236,108,164,.48);
+  box-shadow:0 0 0 3px rgba(209,66,126,.08);
+}
+.jf-inbox-instagram .jf-chat-compose button{
+  width:44px;height:44px;
+  background:linear-gradient(135deg,#d44780,#9d4ca7);
+}
+.jf-inbox-instagram .jf-chat-hint{
+  padding:0 16px 10px;
+  background:#0f0d14;
+  color:#716978;
+}
+.jf-inbox-instagram .jf-avatar{
+  border:1px solid rgba(255,255,255,.14);
+}
+.jf-sidebar-nav button.active{
+  background:linear-gradient(135deg,rgba(214,68,126,.32),rgba(134,69,151,.28));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.jf-sidebar-nav button.active .jf-sidebar-icon{color:#ff9fc4}
+
+@media(max-width:900px){
+  .jf-inbox-instagram{
+    display:block;
+    min-height:calc(100svh - 150px);
+    border-radius:16px;
+  }
+  .jf-inbox-list{display:none}
+  .jf-inbox-chat{
+    min-height:calc(100svh - 150px);
+    grid-template-rows:auto minmax(0,1fr) auto auto;
+  }
+  .jf-inbox-instagram .jf-inbox-head{
+    position:sticky;
+    top:0;
+    z-index:8;
+    min-height:68px;
+    padding:10px 12px;
+    background:rgba(15,13,20,.96);
+    backdrop-filter:blur(12px);
+  }
+  .jf-inbox-instagram .jf-inbox-person h3{font-size:16px}
+  .jf-inbox-instagram .jf-inbox-person small{font-size:8.5px}
+  .jf-inbox-instagram .jf-inbox-heart{
+    width:36px;height:36px;font-size:16px;
+  }
+  .jf-inbox-instagram .jf-chat-window{
+    min-height:0;
+    max-height:none;
+    height:calc(100svh - 292px);
+    padding:14px 10px 8px;
+  }
+  .jf-inbox-instagram .jf-chat-bubble{max-width:82%}
+  .jf-inbox-instagram .jf-chat-compose{
+    position:sticky;
+    bottom:0;
+    z-index:8;
+    padding:8px 9px;
+    background:#0f0d14;
+  }
+  .jf-inbox-instagram .jf-chat-hint{display:none}
+}
+
+@media(max-width:520px){
+  .jf-inbox-instagram{
+    margin-left:-1px;
+    margin-right:-1px;
+    border-radius:14px;
+  }
+  .jf-inbox-instagram .jf-chat-window{
+    height:calc(100svh - 276px);
+  }
+  .jf-inbox-instagram .jf-chat-bubble{
+    max-width:86%;
+    padding:9px 11px 7px;
+  }
+  .jf-inbox-instagram .jf-chat-bubble p{font-size:11px}
+  .jf-inbox-instagram .jf-chat-compose textarea{
+    min-height:42px;
+    font-size:11px;
+  }
+  .jf-inbox-instagram .jf-chat-compose button{
+    width:42px;height:42px;
+  }
+}
