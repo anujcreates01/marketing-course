@@ -128,6 +128,7 @@ export const JournalApp: React.FC<JournalAppProps> = ({
 
   const handleStartCompose = () => {
     setEditingPostId(null);
+    setSidebarOpen(false);
     onTabChange('write');
     scrollJournalIntoView();
   };
