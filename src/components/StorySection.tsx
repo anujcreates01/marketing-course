@@ -22,6 +22,7 @@ interface StorySectionProps {
   currentUser: number;
   onAddStory: (file: File, caption: string, music?: StoryMusicSelection) => Promise<boolean>;
   onDeleteStory: (id: string) => Promise<boolean>;
+  onStoryViewed: (story: Story) => void;
   onShowToast: (message: string) => void;
 }
 
@@ -38,6 +39,7 @@ export const StorySection: React.FC<StorySectionProps> = ({
   currentUser,
   onAddStory,
   onDeleteStory,
+  onStoryViewed,
   onShowToast,
 }) => {
   const [now, setNow] = useState(Date.now());
@@ -80,6 +82,12 @@ export const StorySection: React.FC<StorySectionProps> = ({
   }, [activeStories.length, viewerIndex]);
 
   const selected = viewerIndex === null ? null : activeStories[viewerIndex] ?? null;
+
+  useEffect(() => {
+    if (!selected) return;
+    if (selected.authorProfileId === currentUser) return;
+    onStoryViewed(selected);
+  }, [selected?.id, selected?.authorProfileId, currentUser, onStoryViewed]);
 
   useEffect(() => {
     const audio = storyMusicRef.current;
