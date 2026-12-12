@@ -4,6 +4,55 @@ const SUPABASE_BUCKET = 'journal-media';
 const SIGNED_URL_SECONDS = 3600;
 const R2_PREFIX = 'r2:';
 
+const IMAGE_OPTIMIZE_MIN_BYTES = 350 * 1024;
+const IMAGE_MAX_DIMENSION = 2560;
+const IMAGE_WEBP_QUALITY = 0.94;
+
+function isOptimizableImage(blob: Blob, contentType?: string): boolean {
+  const mime = (contentType || blob.type || '').split(';')[0].toLowerCase();
+  return mime.startsWith('image/') && !['image/gif', 'image/svg+xml'].includes(mime);
+}
+
+async function optimizeImageBlob(blob: Blob, contentType?: string): Promise<Blob> {
+  if (!isOptimizableImage(blob, contentType)) return blob;
+  if (blob.size < IMAGE_OPTIMIZE_MIN_BYTES) return blob;
+
+  try {
+    const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, IMAGE_MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) {
+      bitmap.close();
+      return blob;
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+
+    const optimized = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/webp', IMAGE_WEBP_QUALITY);
+    });
+
+    if (!optimized) return blob;
+
+    // Never replace the original unless the optimized copy is meaningfully smaller.
+    return optimized.size <= blob.size * 0.92 ? optimized : blob;
+  } catch {
+    // Unsupported image formats (for example HEIC in some browsers) fall back safely.
+    return blob;
+  }
+}
+
+
 export interface StoredSource {
   storagePath: string | null;
   staticSrc: string | null;
@@ -74,7 +123,7 @@ async function uploadToR2(blob: Blob, folder: string, contentType?: string): Pro
   return {
     storagePath,
     staticSrc: null,
-    mimeType: contentType || blob.type || null,
+    mimeType: effectiveType || blob.type || null,
     uploadedPath: storagePath,
   };
 }
@@ -97,13 +146,15 @@ export async function storeMediaSource(
     return { storagePath: null, staticSrc: src, mimeType: null };
   }
 
-  const blob = typeof src === 'string' ? await (await fetch(src)).blob() : src;
+  const originalBlob = typeof src === 'string' ? await (await fetch(src)).blob() : src;
+  const blob = await optimizeImageBlob(originalBlob, contentType);
+  const effectiveType = blob === originalBlob ? (contentType || originalBlob.type) : 'image/webp';
 
   if (useR2ForNewUploads()) {
-    return await uploadToR2(blob, folder, contentType);
+    return await uploadToR2(blob, folder, effectiveType);
   }
 
-  const uploadType = (contentType || blob.type || 'application/octet-stream').split(';')[0];
+  const uploadType = (effectiveType || blob.type || 'application/octet-stream').split(';')[0];
   const path = `${folder}/${crypto.randomUUID()}`;
   const { error } = await getSupabaseClient().storage.from(SUPABASE_BUCKET).upload(path, blob, {
     contentType: uploadType,
