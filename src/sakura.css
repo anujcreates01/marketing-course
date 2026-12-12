@@ -1758,11 +1758,3 @@ body.demo-locked {overflow:hidden}
 }
 
 
-/* Mobile-only hero artwork: keeps the existing desktop 16:9 hero unchanged */
-@media (max-width: 780px){
-  .hero-bg{
-    background-image:url("/assets/sakura_hero_mobile.webp");
-    background-size:cover;
-    background-position:center center;
-  }
-}
