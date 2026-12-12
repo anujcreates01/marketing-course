@@ -9,6 +9,8 @@ import { JournalTimeline } from './JournalTimeline';
 import { JournalProfile } from './JournalProfile';
 import { JournalSettings } from './JournalSettings';
 import { JournalPostView } from './JournalPostView';
+import { JournalInbox } from './JournalInbox';
+import type { DirectMessage } from '../services/directMessageService';
 import type { BackgroundMusicSettings } from '../services/backgroundMusicService';
 import type { NomitaActivitySummary } from '../services/activityService';
 import type { Story } from '../types/journal';
@@ -53,6 +55,10 @@ interface JournalAppProps {
   onPreviewBackgroundVolume: (volume: number) => void;
   activitySummary: NomitaActivitySummary;
   activeStories: Story[];
+  messages: DirectMessage[];
+  unreadMessages: number;
+  onSendMessage: (body: string) => Promise<boolean>;
+  onMarkInboxRead: () => Promise<void>;
 }
 
 export const JournalApp: React.FC<JournalAppProps> = ({
@@ -83,6 +89,10 @@ export const JournalApp: React.FC<JournalAppProps> = ({
   onPreviewBackgroundVolume,
   activitySummary,
   activeStories,
+  messages,
+  unreadMessages,
+  onSendMessage,
+  onMarkInboxRead,
 }) => {
   const currentProfile = profiles[currentUser] || profiles[0];
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
@@ -164,6 +174,18 @@ export const JournalApp: React.FC<JournalAppProps> = ({
           <div className="jf-current">
             <UserAvatar profile={currentProfile} profiles={profiles} />
             <span id="jfCurrentName">{currentProfile.name}</span>
+            <button
+              type="button"
+              className="jf-inbox-shortcut"
+              onClick={() => handleTabNavigate('inbox')}
+              aria-label={unreadMessages ? `Inbox, ${unreadMessages} unread messages` : 'Inbox'}
+            >
+              <span aria-hidden="true">✉</span>
+              <span>Inbox</span>
+              {unreadMessages > 0 && (
+                <b className="jf-unread-badge">+{unreadMessages > 99 ? '99' : unreadMessages}</b>
+              )}
+            </button>
             <div className="jf-secondary-links">
               <button className="jf-btn" type="button" onClick={() => handleTabNavigate('timeline')}>Timeline</button>
               <button className="jf-btn" type="button" onClick={() => handleTabNavigate('settings')}>Settings</button>
@@ -249,6 +271,14 @@ export const JournalApp: React.FC<JournalAppProps> = ({
               posts={posts}
               profiles={profiles}
               onOpenPost={onOpenPost}
+            />
+          ) : activeTab === 'inbox' ? (
+            <JournalInbox
+              profiles={profiles}
+              currentUser={currentUser}
+              messages={messages}
+              onSend={onSendMessage}
+              onMarkRead={onMarkInboxRead}
             />
           ) : activeTab === 'profile' ? (
             <JournalProfile
