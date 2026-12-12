@@ -1057,3 +1057,46 @@ body.demo-locked {overflow:hidden}
   .jf-story-seen-thumb{width:44px;height:44px}
   .jf-seen-badge{grid-column:2;justify-self:start}
 }
+
+
+.jf-visit-history{
+  margin:12px 0 14px;
+  border-top:1px solid rgba(255,255,255,.08);
+  padding-top:12px;
+}
+.jf-visit-history-title{
+  color:#f3c5d7;
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:.14em;
+  margin-bottom:8px;
+}
+.jf-visit-history-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:8px 2px;
+  border-bottom:1px dashed rgba(255,255,255,.07);
+}
+.jf-visit-history-row:last-child{border-bottom:0}
+.jf-visit-history-row span{color:#bba9c8;font-size:10px}
+.jf-visit-history-row strong{color:#fff;font-size:10.5px;font-weight:600;text-align:right}
+.jf-activity-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin:14px 0 18px;
+  padding:6px 10px;
+  border-radius:999px;
+  border:1px solid rgba(247,195,214,.16);
+  background:rgba(247,195,214,.06);
+  color:#bfaec9;
+  font-size:9.5px;
+  line-height:1;
+}
+.jf-activity-chip span{font-size:9px;color:#d77aa2}
+@media(max-width:700px){
+  .jf-visit-history-row{align-items:flex-start}
+  .jf-visit-history-row strong{text-align:right;max-width:65%}
+}
