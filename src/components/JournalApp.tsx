@@ -97,6 +97,7 @@ export const JournalApp: React.FC<JournalAppProps> = ({
   const currentProfile = profiles[currentUser] || profiles[0];
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [feedInitialFilter, setFeedInitialFilter] = useState<'all' | 'mine'>('all');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     setEditingPostId(null);
@@ -121,6 +122,7 @@ export const JournalApp: React.FC<JournalAppProps> = ({
     onClosePost();
     setEditingPostId(null);
     onTabChange(tab);
+    setSidebarOpen(false);
     scrollJournalIntoView();
   };
 
@@ -152,166 +154,211 @@ export const JournalApp: React.FC<JournalAppProps> = ({
     });
   };
 
-  const tabs: { key: JournalTab; label: string; icon: string }[] = [
+  const primaryItems: { key: JournalTab; label: string; icon: string }[] = [
     { key: 'home', label: 'Home', icon: '⌂' },
     { key: 'feed', label: 'Journal', icon: '▤' },
-    { key: 'write', label: 'Post', icon: '＋' },
+    { key: 'inbox', label: 'Messages', icon: '✉' },
     { key: 'gallery', label: 'Gallery', icon: '▧' },
+    { key: 'timeline', label: 'Timeline', icon: '◷' },
     { key: 'profile', label: 'Profile', icon: '♙' },
   ];
 
   return (
     <section className="journal-app" id="journal" aria-label="Private journal">
-      <div className="container">
-        <div className="jf-head">
-          <div>
-            <div className="jf-eyebrow">✧ &nbsp; A PLACE TO REMEMBER &nbsp; ✧</div>
-            <h2>
-              Our Journal <span aria-hidden="true">✿</span>
-            </h2>
-            <p className="jf-intro">Your stories, little adventures, photographs and everyday thoughts.</p>
+      <button
+        type="button"
+        className="jf-mobile-menu"
+        onClick={() => setSidebarOpen(true)}
+        aria-label="Open journal menu"
+      >
+        <span aria-hidden="true">☰</span>
+        <span>Menu</span>
+        {unreadMessages > 0 && <b>+{unreadMessages > 99 ? '99' : unreadMessages}</b>}
+      </button>
+
+      {sidebarOpen && (
+        <button
+          type="button"
+          className="jf-sidebar-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-label="Close journal menu"
+        />
+      )}
+
+      <div className="jf-shell">
+        <aside className={`jf-sidebar ${sidebarOpen ? 'is-open' : ''}`} aria-label="Journal sidebar">
+          <div className="jf-sidebar-brand">
+            <span className="jf-sidebar-mark">✿</span>
+            <div>
+              <strong>Our Story</strong>
+              <small>Private little world</small>
+            </div>
+            <button type="button" className="jf-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close menu">×</button>
           </div>
-          <div className="jf-current">
-            <UserAvatar profile={currentProfile} profiles={profiles} />
-            <span id="jfCurrentName">{currentProfile.name}</span>
-            <button
-              type="button"
-              className="jf-inbox-shortcut"
-              onClick={() => handleTabNavigate('inbox')}
-              aria-label={unreadMessages ? `Inbox, ${unreadMessages} unread messages` : 'Inbox'}
-            >
-              <span aria-hidden="true">✉</span>
-              <span>Inbox</span>
-              {unreadMessages > 0 && (
-                <b className="jf-unread-badge">+{unreadMessages > 99 ? '99' : unreadMessages}</b>
-              )}
-            </button>
-            <div className="jf-secondary-links">
-              <button className="jf-btn" type="button" onClick={() => handleTabNavigate('timeline')}>Timeline</button>
-              <button className="jf-btn" type="button" onClick={() => handleTabNavigate('settings')}>Settings</button>
-              <button className="jf-btn" type="button" onClick={onSwitchProfile}>Switch profile</button>
+
+          <div className="jf-sidebar-profile">
+            <UserAvatar profile={currentProfile} profiles={profiles} style={{ width: '44px', height: '44px', fontSize: '18px' }} />
+            <div>
+              <strong>{currentProfile.name}</strong>
+              <small>Current profile</small>
             </div>
           </div>
-        </div>
 
-        <nav className="jf-nav" aria-label="Journal navigation" id="jfNav">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              className={!activePost && activeTab === tab.key ? 'active' : ''}
-              type="button"
-              onClick={() => handleTabNavigate(tab.key)}
-            >
-              <span className="jf-nav-icon" aria-hidden="true">{tab.icon}</span>
-              <span className="jf-nav-label">{tab.label}</span>
+          <nav className="jf-sidebar-nav">
+            {primaryItems.map(item => (
+              <button
+                key={item.key}
+                type="button"
+                className={!activePost && activeTab === item.key ? 'active' : ''}
+                onClick={() => handleTabNavigate(item.key)}
+              >
+                <span className="jf-sidebar-icon" aria-hidden="true">{item.icon}</span>
+                <span>{item.label}</span>
+                {item.key === 'inbox' && unreadMessages > 0 && (
+                  <b className="jf-unread-badge">+{unreadMessages > 99 ? '99' : unreadMessages}</b>
+                )}
+              </button>
+            ))}
+          </nav>
+
+          <div className="jf-sidebar-section-label">Create new</div>
+          <button type="button" className="jf-sidebar-action" onClick={handleStartCompose}>
+            <span className="jf-sidebar-icon" aria-hidden="true">＋</span>
+            <span>Post</span>
+          </button>
+
+          <div className="jf-sidebar-bottom">
+            <button type="button" onClick={() => handleTabNavigate('settings')}>
+              <span className="jf-sidebar-icon" aria-hidden="true">⚙</span>
+              <span>Settings</span>
             </button>
-          ))}
-        </nav>
+            <button type="button" onClick={() => { setSidebarOpen(false); onSwitchProfile(); }}>
+              <span className="jf-sidebar-icon" aria-hidden="true">⇄</span>
+              <span>Switch profile</span>
+            </button>
+            <button type="button" onClick={() => { setSidebarOpen(false); onLogout(); }}>
+              <span className="jf-sidebar-icon" aria-hidden="true">↪</span>
+              <span>Log out</span>
+            </button>
+          </div>
+        </aside>
 
-        <div className="jf-view" id="jfView" aria-live="polite">
-          {activePost ? (
-            <JournalPostView
-              post={activePost}
-              profiles={profiles}
-              currentUser={currentUser}
-              onBack={onClosePost}
-              onToggleLike={onToggleLike}
-              onToggleBookmark={onToggleBookmark}
-              onEditPost={handleEditPost}
-              onDeletePost={onDeletePost}
-              onAddComment={onAddComment}
-              onUpdateComment={onUpdateComment}
-              onDeleteComment={onDeleteComment}
-              onOpenLightbox={onOpenLightbox}
-              onShowToast={onShowToast}
-            />
-          ) : activeTab === 'home' ? (
-            <JournalHome
-              posts={posts}
-              profiles={profiles}
-              currentUser={currentUser}
-              onGoToTab={(t) => {
-                if (t === 'write') handleStartCompose();
-                else handleTabNavigate(t);
-              }}
-              onOpenPost={onOpenPost}
-              onToggleLike={onToggleLike}
-              onToggleBookmark={onToggleBookmark}
-            />
-          ) : activeTab === 'feed' ? (
-            <JournalFeed
-              initialFilter={feedInitialFilter}
-              posts={posts}
-              profiles={profiles}
-              currentUser={currentUser}
-              onGoToWrite={handleStartCompose}
-              onOpenPost={onOpenPost}
-              onToggleLike={onToggleLike}
-              onToggleBookmark={onToggleBookmark}
-            />
-          ) : activeTab === 'write' ? (
-            <JournalWrite
-              initialPost={editingPost}
-              onSave={handleSavePostWrapper}
-              onCancel={() => {
-                setEditingPostId(null);
-                onTabChange('feed');
-              }}
-              onShowToast={onShowToast}
-            />
-          ) : activeTab === 'gallery' ? (
-            <JournalGallery
-              posts={posts}
-              profiles={profiles}
-              onOpenLightbox={onOpenLightbox}
-              onGoToWrite={handleStartCompose}
-            />
-          ) : activeTab === 'timeline' ? (
-            <JournalTimeline
-              posts={posts}
-              profiles={profiles}
-              onOpenPost={onOpenPost}
-            />
-          ) : activeTab === 'inbox' ? (
-            <JournalInbox
-              profiles={profiles}
-              currentUser={currentUser}
-              messages={messages}
-              onSend={onSendMessage}
-              onMarkRead={onMarkInboxRead}
-            />
-          ) : activeTab === 'profile' ? (
-            <JournalProfile
-              profiles={profiles}
-              currentUser={currentUser}
-              posts={posts}
-              onUpdateProfile={onUpdateProfile}
-              onOpenPost={onOpenPost}
-              onToggleLike={onToggleLike}
-              onToggleBookmark={onToggleBookmark}
-              onShowToast={onShowToast}
-              onGoToTab={(tab) => handleTabNavigate(tab)}
-              backgroundMusic={backgroundMusic}
-              onSaveBackgroundMusic={onSaveBackgroundMusic}
-              onUploadBackgroundMusic={onUploadBackgroundMusic}
-              onRemoveBackgroundMusic={onRemoveBackgroundMusic}
-              onPreviewBackgroundVolume={onPreviewBackgroundVolume}
-              activitySummary={activitySummary}
-              activeStories={activeStories}
-            />
-          ) : activeTab === 'settings' ? (
-            <JournalSettings
-              profiles={profiles}
-              currentUser={currentUser}
-              onSwitchProfile={onSwitchProfile}
-              onLogout={onLogout}
-            />
-          ) : null}
-        </div>
+        <main className="jf-main">
+          <div className="jf-main-topline">
+            <div>
+              <span className="jf-eyebrow">✧ A PLACE TO REMEMBER</span>
+              <h2>Our Journal</h2>
+            </div>
+            {unreadMessages > 0 && (
+              <button type="button" className="jf-main-inbox-pill" onClick={() => handleTabNavigate('inbox')}>
+                ✉ +{unreadMessages > 99 ? '99' : unreadMessages}
+              </button>
+            )}
+          </div>
 
-        <p className="jf-note" style={{ marginTop: '25px', textAlign: 'center' }}>
-          Stories are saved online and can appear across devices. Profile selection does not securely verify Nomita or Shizuka as separate people.
-        </p>
+          <div className="jf-view" id="jfView" aria-live="polite">
+            {activePost ? (
+              <JournalPostView
+                post={activePost}
+                profiles={profiles}
+                currentUser={currentUser}
+                onBack={onClosePost}
+                onToggleLike={onToggleLike}
+                onToggleBookmark={onToggleBookmark}
+                onEditPost={handleEditPost}
+                onDeletePost={onDeletePost}
+                onAddComment={onAddComment}
+                onUpdateComment={onUpdateComment}
+                onDeleteComment={onDeleteComment}
+                onOpenLightbox={onOpenLightbox}
+                onShowToast={onShowToast}
+              />
+            ) : activeTab === 'home' ? (
+              <JournalHome
+                posts={posts}
+                profiles={profiles}
+                currentUser={currentUser}
+                onGoToTab={(t) => {
+                  if (t === 'write') handleStartCompose();
+                  else handleTabNavigate(t);
+                }}
+                onOpenPost={onOpenPost}
+                onToggleLike={onToggleLike}
+                onToggleBookmark={onToggleBookmark}
+              />
+            ) : activeTab === 'feed' ? (
+              <JournalFeed
+                initialFilter={feedInitialFilter}
+                posts={posts}
+                profiles={profiles}
+                currentUser={currentUser}
+                onGoToWrite={handleStartCompose}
+                onOpenPost={onOpenPost}
+                onToggleLike={onToggleLike}
+                onToggleBookmark={onToggleBookmark}
+              />
+            ) : activeTab === 'write' ? (
+              <JournalWrite
+                initialPost={editingPost}
+                onSave={handleSavePostWrapper}
+                onCancel={() => {
+                  setEditingPostId(null);
+                  onTabChange('feed');
+                }}
+                onShowToast={onShowToast}
+              />
+            ) : activeTab === 'gallery' ? (
+              <JournalGallery
+                posts={posts}
+                profiles={profiles}
+                onOpenLightbox={onOpenLightbox}
+                onGoToWrite={handleStartCompose}
+              />
+            ) : activeTab === 'timeline' ? (
+              <JournalTimeline
+                posts={posts}
+                profiles={profiles}
+                onOpenPost={onOpenPost}
+              />
+            ) : activeTab === 'inbox' ? (
+              <JournalInbox
+                profiles={profiles}
+                currentUser={currentUser}
+                messages={messages}
+                onSend={onSendMessage}
+                onMarkRead={onMarkInboxRead}
+              />
+            ) : activeTab === 'profile' ? (
+              <JournalProfile
+                profiles={profiles}
+                currentUser={currentUser}
+                posts={posts}
+                onUpdateProfile={onUpdateProfile}
+                onOpenPost={onOpenPost}
+                onToggleLike={onToggleLike}
+                onToggleBookmark={onToggleBookmark}
+                onShowToast={onShowToast}
+                onGoToTab={(tab) => handleTabNavigate(tab)}
+                backgroundMusic={backgroundMusic}
+                onSaveBackgroundMusic={onSaveBackgroundMusic}
+                onUploadBackgroundMusic={onUploadBackgroundMusic}
+                onRemoveBackgroundMusic={onRemoveBackgroundMusic}
+                onPreviewBackgroundVolume={onPreviewBackgroundVolume}
+                activitySummary={activitySummary}
+                activeStories={activeStories}
+              />
+            ) : activeTab === 'settings' ? (
+              <JournalSettings
+                profiles={profiles}
+                currentUser={currentUser}
+                onSwitchProfile={onSwitchProfile}
+                onLogout={onLogout}
+              />
+            ) : null}
+          </div>
+
+
+        </main>
       </div>
     </section>
   );
