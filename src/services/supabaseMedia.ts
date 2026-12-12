@@ -123,7 +123,7 @@ async function uploadToR2(blob: Blob, folder: string, contentType?: string): Pro
   return {
     storagePath,
     staticSrc: null,
-    mimeType: effectiveType || blob.type || null,
+    mimeType: contentType || blob.type || null,
     uploadedPath: storagePath,
   };
 }
@@ -165,7 +165,7 @@ export async function storeMediaSource(
   return {
     storagePath: path,
     staticSrc: null,
-    mimeType: contentType || blob.type || null,
+    mimeType: effectiveType || blob.type || null,
     uploadedPath: path,
   };
 }
