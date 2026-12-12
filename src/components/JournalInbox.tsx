@@ -59,6 +59,8 @@ export const JournalInbox: React.FC<JournalInboxProps> = ({
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length]);
 
+  const latestMessage = messages[messages.length - 1];
+
   const grouped = useMemo(() => {
     const result: Array<{ day: string; items: DirectMessage[] }> = [];
     for (const message of messages) {
@@ -80,7 +82,37 @@ export const JournalInbox: React.FC<JournalInboxProps> = ({
   };
 
   return (
-    <div className="jf-inbox">
+    <div className="jf-inbox jf-inbox-instagram">
+      <aside className="jf-inbox-list" aria-label="Conversations">
+        <div className="jf-inbox-list-head">
+          <div>
+            <span className="jf-eyebrow">MESSAGES</span>
+            <h3>{profiles[currentUser]?.name ?? 'Inbox'}</h3>
+          </div>
+          <span className="jf-compose-mark" aria-hidden="true">✎</span>
+        </div>
+
+        <div className="jf-inbox-search">⌕ <span>Search</span></div>
+
+        <button type="button" className="jf-conversation-card active">
+          <UserAvatar
+            profile={partner}
+            profiles={profiles}
+            style={{ width: '48px', height: '48px', fontSize: '18px' }}
+          />
+          <div className="jf-conversation-copy">
+            <strong>{partner.name}</strong>
+            <small>
+              {latestMessage
+                ? `${latestMessage.senderProfileId === currentUser ? 'You: ' : ''}${latestMessage.body}`
+                : 'Start a conversation'}
+            </small>
+          </div>
+          {latestMessage && <time>{formatTime(latestMessage.createdAt)}</time>}
+        </button>
+      </aside>
+
+      <section className="jf-inbox-chat">
       <div className="jf-inbox-head">
         <div className="jf-inbox-person">
           <UserAvatar
@@ -159,6 +191,7 @@ export const JournalInbox: React.FC<JournalInboxProps> = ({
         </button>
       </div>
       <div className="jf-chat-hint">Enter to send · Shift + Enter for a new line</div>
+      </section>
     </div>
   );
 };
