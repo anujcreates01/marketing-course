@@ -33,7 +33,7 @@ export default function App() {
   const [stories, setStories] = useState<Story[]>([]);
   const [backgroundMusic, setBackgroundMusic] = useState<BackgroundMusicSettings>({ volume: 0.35 });
   const [backgroundMuted, setBackgroundMuted] = useState(false);
-  const [activitySummary, setActivitySummary] = useState<NomitaActivitySummary>({ storyViews: {} });
+  const [activitySummary, setActivitySummary] = useState<NomitaActivitySummary>({ recentVisits: [], storyViews: {} });
   const [isAddChapterOpen, setIsAddChapterOpen] = useState(false);
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
   const [activeTab, setActiveTab] = useState<JournalTab>('home');
