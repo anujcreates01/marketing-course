@@ -121,6 +121,28 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    if (authState !== 'unlocked' || currentUser !== 0) return;
+    let cancelled = false;
+
+    const refresh = async () => {
+      try {
+        const nomitaStoryIds = stories.filter(story => story.authorProfileId === 0).map(story => story.id);
+        const summary = await activityService.loadNomitaSummary(nomitaStoryIds);
+        if (!cancelled) setActivitySummary(summary);
+      } catch (error) {
+        console.warn('Could not refresh activity summary:', error);
+      }
+    };
+
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [authState, currentUser, stories]);
+
   const handleSelectProfile = (id: number) => {
     void activityService.recordProfileVisit(id).catch(error => {
       console.warn('Could not record profile visit:', error);
