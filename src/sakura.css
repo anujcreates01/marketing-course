@@ -1274,3 +1274,259 @@ body.demo-locked {overflow:hidden}
   .jf-chat-bubble{max-width:82%}
   .jf-chat-bubble p{font-size:11.5px}
 }
+
+
+/* Instagram-style journal sidebar layout */
+.journal-app{
+  position:relative;
+}
+.jf-shell{
+  width:min(1440px,calc(100% - 36px));
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:248px minmax(0,1fr);
+  gap:28px;
+  align-items:start;
+}
+.jf-sidebar{
+  position:sticky;
+  top:18px;
+  min-height:calc(100vh - 36px);
+  padding:18px 14px;
+  border:1px solid rgba(243,184,201,.3);
+  border-radius:22px;
+  background:linear-gradient(180deg,rgba(35,23,56,.97),rgba(26,18,43,.98));
+  color:#fff;
+  box-shadow:0 18px 46px rgba(17,9,30,.24);
+  display:flex;
+  flex-direction:column;
+  z-index:38;
+}
+.jf-sidebar-brand{
+  display:grid;
+  grid-template-columns:38px minmax(0,1fr) auto;
+  gap:10px;
+  align-items:center;
+  padding:5px 5px 16px;
+}
+.jf-sidebar-mark{
+  width:38px;height:38px;border-radius:12px;
+  display:grid;place-items:center;
+  background:linear-gradient(135deg,#d94d83,#bd5797);
+  box-shadow:0 8px 18px rgba(214,74,130,.25);
+}
+.jf-sidebar-brand strong,.jf-sidebar-brand small,
+.jf-sidebar-profile strong,.jf-sidebar-profile small{display:block}
+.jf-sidebar-brand strong{font:600 18px "Playfair Display",serif}
+.jf-sidebar-brand small,.jf-sidebar-profile small{font-size:9px;color:#ad9fbb}
+.jf-sidebar-close{
+  display:none;
+  width:32px;height:32px;border:0;border-radius:50%;
+  background:rgba(255,255,255,.07);color:#fff;font-size:20px;
+}
+.jf-sidebar-profile{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:11px 8px;
+  margin-bottom:9px;
+  border-radius:14px;
+  background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.07);
+}
+.jf-sidebar-profile strong{font-size:11px}
+.jf-sidebar-nav{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.jf-sidebar-nav button,
+.jf-sidebar-action,
+.jf-sidebar-bottom button{
+  width:100%;
+  min-height:46px;
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  color:#f4edf9;
+  text-align:left;
+  font:500 12px Poppins,sans-serif;
+  transition:background .2s,transform .2s,color .2s;
+}
+.jf-sidebar-nav button:hover,
+.jf-sidebar-action:hover,
+.jf-sidebar-bottom button:hover{
+  background:rgba(255,255,255,.07);
+}
+.jf-sidebar-nav button.active{
+  background:linear-gradient(135deg,rgba(219,72,131,.24),rgba(187,79,148,.22));
+  color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(245,170,201,.16);
+}
+.jf-sidebar-icon{
+  width:30px;height:30px;
+  display:grid;place-items:center;
+  font-size:18px;
+}
+.jf-sidebar-section-label{
+  margin:17px 10px 6px;
+  color:#9385a1;
+  font:500 9px Poppins,sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+}
+.jf-sidebar-action{
+  background:rgba(255,255,255,.035);
+}
+.jf-sidebar-bottom{
+  margin-top:auto;
+  padding-top:16px;
+  border-top:1px solid rgba(255,255,255,.08);
+}
+.jf-sidebar-bottom button{color:#cfc2d9}
+.jf-sidebar .jf-unread-badge{
+  min-width:25px;height:21px;
+  background:#e04479;
+}
+.jf-main{
+  min-width:0;
+  padding:10px 0 40px;
+}
+.jf-main-topline{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+  margin:0 0 18px;
+  padding:0 2px 12px;
+  border-bottom:1px solid rgba(243,184,201,.22);
+}
+.jf-main-topline h2{
+  margin:2px 0 0;
+  font:600 clamp(25px,3vw,36px) "Playfair Display",serif;
+}
+.jf-main-inbox-pill{
+  border:1px solid rgba(216,68,125,.18);
+  background:rgba(216,68,125,.1);
+  color:var(--pink);
+  border-radius:999px;
+  padding:8px 12px;
+  font:700 10px Poppins,sans-serif;
+}
+.jf-main .jf-view{
+  padding-top:0;
+}
+.jf-mobile-menu{
+  display:none;
+}
+.jf-sidebar-backdrop{
+  display:none;
+}
+
+/* remove old journal navigation chrome from the content area */
+.journal-app .jf-head,
+.journal-app .jf-nav{
+  display:none!important;
+}
+
+/* keep content focused, not stretched wall-to-wall */
+.jf-main .jf-social-home,
+.jf-main .jf-feed,
+.jf-main .jf-profile-wrap,
+.jf-main .jf-inbox{
+  max-width:920px;
+  margin-left:auto;
+  margin-right:auto;
+}
+
+@media(max-width:900px){
+  .jf-shell{
+    width:min(100% - 20px,980px);
+    display:block;
+  }
+  .jf-main{
+    width:100%;
+    padding-top:56px;
+  }
+  .jf-sidebar{
+    position:fixed;
+    top:0;
+    left:0;
+    bottom:0;
+    width:min(82vw,300px);
+    min-height:100vh;
+    border-radius:0 20px 20px 0;
+    transform:translateX(-105%);
+    transition:transform .25s ease;
+    z-index:96;
+    overflow-y:auto;
+  }
+  .jf-sidebar.is-open{transform:translateX(0)}
+  .jf-sidebar-close{display:grid;place-items:center}
+  .jf-sidebar-backdrop{
+    display:block;
+    position:fixed;
+    inset:0;
+    z-index:95;
+    border:0;
+    background:rgba(18,10,29,.58);
+    backdrop-filter:blur(3px);
+  }
+  .jf-mobile-menu{
+    position:sticky;
+    top:8px;
+    z-index:70;
+    margin:0 10px -46px;
+    width:max-content;
+    min-height:42px;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    border:1px solid rgba(243,184,201,.32);
+    border-radius:999px;
+    padding:8px 12px;
+    background:rgba(34,22,54,.94);
+    color:#fff;
+    box-shadow:0 9px 24px rgba(16,8,27,.25);
+    backdrop-filter:blur(12px);
+    font:600 10px Poppins,sans-serif;
+  }
+  .jf-mobile-menu>span:first-child{font-size:16px}
+  .jf-mobile-menu b{
+    min-width:21px;height:21px;padding:0 5px;
+    border-radius:999px;
+    display:grid;place-items:center;
+    background:#df4478;
+    color:#fff;
+    font-size:9px;
+  }
+  .jf-main-topline{
+    min-height:48px;
+    padding-left:74px;
+  }
+  .jf-main-topline .jf-eyebrow{display:none}
+  .jf-main-topline h2{font-size:24px}
+  .jf-main-inbox-pill{padding:7px 10px}
+}
+
+@media(max-width:520px){
+  .jf-shell{width:calc(100% - 12px)}
+  .jf-main{padding-top:54px}
+  .jf-main-topline{
+    margin-bottom:12px;
+    padding-left:68px;
+    padding-right:2px;
+  }
+  .jf-main-topline h2{font-size:22px}
+  .jf-sidebar{width:min(88vw,300px);padding:16px 12px}
+  .jf-sidebar-nav button,
+  .jf-sidebar-action,
+  .jf-sidebar-bottom button{min-height:48px;font-size:12px}
+  .jf-main .jf-view{padding-left:0;padding-right:0}
+  .jf-main .jf-social-topbar{margin-left:0;margin-right:0}
+}
