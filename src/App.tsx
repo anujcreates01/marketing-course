@@ -190,6 +190,13 @@ export default function App() {
     }
     setCurrentUser(id);
     setUnreadMessages(0);
+    void Promise.all([
+      directMessageService.loadConversation(),
+      directMessageService.unreadCount(id),
+    ]).then(([loaded, unread]) => {
+      setMessages(loaded);
+      setUnreadMessages(unread);
+    }).catch(error => console.warn('Could not load inbox for selected profile:', error));
     setPosts(journalService.getPosts(id));
     setActivePostId(null);
     setActiveTab('home');
