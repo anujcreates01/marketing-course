@@ -6,8 +6,14 @@ export interface StoryViewReceipt {
   viewedAt: string;
 }
 
+export interface ProfileVisitReceipt {
+  id: number;
+  visitedAt: string;
+}
+
 export interface NomitaActivitySummary {
   shizukaLastSeenAt?: string;
+  recentVisits: ProfileVisitReceipt[];
   storyViews: Record<string, StoryViewReceipt>;
 }
 
@@ -15,13 +21,20 @@ class ActivityService {
   async recordProfileVisit(profileId: number): Promise<void> {
     if (![0, 1].includes(profileId)) return;
     const now = new Date().toISOString();
-    const { error } = await getSupabaseClient()
-      .from('profile_activity')
-      .upsert(
-        { profile_id: profileId, last_seen_at: now, updated_at: now },
-        { onConflict: 'profile_id' }
-      );
-    if (error) throw error;
+    const db = getSupabaseClient();
+    const [{ error: activityError }, { error: historyError }] = await Promise.all([
+      db
+        .from('profile_activity')
+        .upsert(
+          { profile_id: profileId, last_seen_at: now, updated_at: now },
+          { onConflict: 'profile_id' }
+        ),
+      db
+        .from('profile_visit_history')
+        .insert({ profile_id: profileId, visited_at: now }),
+    ]);
+    if (activityError) throw activityError;
+    if (historyError) throw historyError;
   }
 
   async markStoryViewed(storyId: string, viewerProfileId: number): Promise<void> {
@@ -48,6 +61,13 @@ class ActivityService {
       .eq('profile_id', 1)
       .maybeSingle();
 
+    const visitsPromise = db
+      .from('profile_visit_history')
+      .select('id,visited_at')
+      .eq('profile_id', 1)
+      .order('visited_at', { ascending: false })
+      .limit(20);
+
     const viewsPromise = storyIds.length
       ? db
           .from('story_views')
@@ -56,8 +76,9 @@ class ActivityService {
           .in('story_id', storyIds)
       : Promise.resolve({ data: [], error: null });
 
-    const [activityResult, viewsResult] = await Promise.all([activityPromise, viewsPromise]);
+    const [activityResult, visitsResult, viewsResult] = await Promise.all([activityPromise, visitsPromise, viewsPromise]);
     if (activityResult.error) throw activityResult.error;
+    if (visitsResult.error) throw visitsResult.error;
     if (viewsResult.error) throw viewsResult.error;
 
     const storyViews: Record<string, StoryViewReceipt> = {};
@@ -71,6 +92,10 @@ class ActivityService {
 
     return {
       shizukaLastSeenAt: activityResult.data?.last_seen_at ?? undefined,
+      recentVisits: (visitsResult.data ?? []).map(row => ({
+        id: row.id,
+        visitedAt: row.visited_at,
+      })),
       storyViews,
     };
   }
