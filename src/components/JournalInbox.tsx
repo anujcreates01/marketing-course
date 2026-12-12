@@ -51,7 +51,9 @@ export const JournalInbox: React.FC<JournalInboxProps> = ({
 
   useEffect(() => {
     void onMarkRead();
-  }, [currentUser, onMarkRead]);
+    // Mark again when a newly fetched message arrives while the inbox is open.
+    // Message count is used deliberately to avoid repeat writes on unrelated renders.
+  }, [currentUser, messages.length]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
