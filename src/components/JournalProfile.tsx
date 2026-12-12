@@ -178,6 +178,26 @@ export const JournalProfile: React.FC<JournalProfileProps> = ({
             </strong>
           </div>
 
+          <div className="jf-visit-history">
+            <div className="jf-visit-history-title">Recent visits</div>
+            {activitySummary.recentVisits.length ? (
+              activitySummary.recentVisits.map((visit, index) => (
+                <div className="jf-visit-history-row" key={visit.id}>
+                  <span>{index === 0 ? 'Latest' : `Visit ${index + 1}`}</span>
+                  <strong>
+                    {new Intl.DateTimeFormat('en-IN', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                      timeZone: 'Asia/Kolkata',
+                    }).format(new Date(visit.visitedAt))}
+                  </strong>
+                </div>
+              ))
+            ) : (
+              <div className="jf-activity-empty">No visit history recorded yet.</div>
+            )}
+          </div>
+
           <div className="jf-story-seen-list">
             {activeStories.filter(story => story.authorProfileId === 0).length ? (
               activeStories
@@ -217,8 +237,8 @@ export const JournalProfile: React.FC<JournalProfileProps> = ({
       )}
 
       {currentUser === 1 && (
-        <div className="jf-activity-notice">
-          Activity status is on: when you open a story or visit this profile, that activity can be shown to Nomita.
+        <div className="jf-activity-chip" title="Visit and story activity is shared with Nomita">
+          <span aria-hidden="true">◉</span> Activity sharing on
         </div>
       )}
 
