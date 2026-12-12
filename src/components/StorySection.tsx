@@ -60,6 +60,7 @@ export const StorySection: React.FC<StorySectionProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const storyMusicRef = useRef<HTMLAudioElement>(null);
+  const locallyMarkedViewsRef = useRef(new Set<string>());
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30000);
@@ -86,6 +87,9 @@ export const StorySection: React.FC<StorySectionProps> = ({
   useEffect(() => {
     if (!selected) return;
     if (selected.authorProfileId === currentUser) return;
+    const key = `${currentUser}:${selected.id}`;
+    if (locallyMarkedViewsRef.current.has(key)) return;
+    locallyMarkedViewsRef.current.add(key);
     onStoryViewed(selected);
   }, [selected?.id, selected?.authorProfileId, currentUser, onStoryViewed]);
 
