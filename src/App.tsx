@@ -7,6 +7,7 @@ import { backgroundMusicService, type BackgroundMusicSettings } from './services
 import { jamendoStreamUrl } from './services/jamendoMusic';
 import { clearLegacyStoredAuthSession, getSharedAuthEmail, getSupabaseClient } from './lib/supabase';
 import { activityService, type NomitaActivitySummary } from './services/activityService';
+import { directMessageService, type DirectMessage } from './services/directMessageService';
 import { PasswordGate } from './components/PasswordGate';
 import { ProfilePicker } from './components/ProfilePicker';
 import { ParticleLayer } from './components/ParticleLayer';
@@ -34,6 +35,8 @@ export default function App() {
   const [backgroundMusic, setBackgroundMusic] = useState<BackgroundMusicSettings>({ volume: 0.35 });
   const [backgroundMuted, setBackgroundMuted] = useState(false);
   const [activitySummary, setActivitySummary] = useState<NomitaActivitySummary>({ recentVisits: [], storyViews: {} });
+  const [messages, setMessages] = useState<DirectMessage[]>([]);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const [isAddChapterOpen, setIsAddChapterOpen] = useState(false);
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
   const [activeTab, setActiveTab] = useState<JournalTab>('home');
@@ -143,6 +146,32 @@ export default function App() {
     };
   }, [authState, currentUser, stories]);
 
+  useEffect(() => {
+    if (authState !== 'unlocked') return;
+    let cancelled = false;
+
+    const refreshMessages = async () => {
+      try {
+        const [loaded, unread] = await Promise.all([
+          directMessageService.loadConversation(),
+          directMessageService.unreadCount(currentUser),
+        ]);
+        if (cancelled) return;
+        setMessages(loaded);
+        setUnreadMessages(unread);
+      } catch (error) {
+        console.warn('Could not refresh inbox:', error);
+      }
+    };
+
+    void refreshMessages();
+    const timer = window.setInterval(() => void refreshMessages(), 12000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [authState, currentUser]);
+
   const handleSelectProfile = (id: number) => {
     void activityService.recordProfileVisit(id).catch(error => {
       console.warn('Could not record profile visit:', error);
@@ -160,6 +189,7 @@ export default function App() {
       void backgroundAudioRef.current.play().catch(() => undefined);
     }
     setCurrentUser(id);
+    setUnreadMessages(0);
     setPosts(journalService.getPosts(id));
     setActivePostId(null);
     setActiveTab('home');
@@ -346,6 +376,31 @@ export default function App() {
     }
   };
 
+
+  const handleSendMessage = async (body: string): Promise<boolean> => {
+    try {
+      const sent = await directMessageService.send(currentUser, body);
+      setMessages(prev => [...prev.filter(item => item.id !== sent.id), sent].sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Message could not be sent.');
+      return false;
+    }
+  };
+
+  const handleMarkInboxRead = async (): Promise<void> => {
+    try {
+      await directMessageService.markInboxRead(currentUser);
+      setUnreadMessages(0);
+      setMessages(prev => prev.map(message => (
+        message.recipientProfileId === currentUser && !message.readAt
+          ? { ...message, readAt: new Date().toISOString() }
+          : message
+      )));
+    } catch (error) {
+      console.warn('Could not mark inbox read:', error);
+    }
+  };
 
   const handleSaveBackgroundMusic = async (settings: BackgroundMusicSettings): Promise<boolean> => {
     if (currentUser !== 0) {
@@ -579,6 +634,10 @@ export default function App() {
             onPreviewBackgroundVolume={handlePreviewBackgroundVolume}
             activitySummary={activitySummary}
             activeStories={stories}
+            messages={messages}
+            unreadMessages={unreadMessages}
+            onSendMessage={handleSendMessage}
+            onMarkInboxRead={handleMarkInboxRead}
           />
         </main>
 
