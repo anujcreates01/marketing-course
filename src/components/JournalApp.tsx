@@ -10,6 +10,8 @@ import { JournalProfile } from './JournalProfile';
 import { JournalSettings } from './JournalSettings';
 import { JournalPostView } from './JournalPostView';
 import type { BackgroundMusicSettings } from '../services/backgroundMusicService';
+import type { NomitaActivitySummary } from '../services/activityService';
+import type { Story } from '../types/journal';
 
 interface JournalAppProps {
   posts: Post[];
@@ -49,6 +51,8 @@ interface JournalAppProps {
   onUploadBackgroundMusic: (file: File) => Promise<boolean>;
   onRemoveBackgroundMusic: () => Promise<boolean>;
   onPreviewBackgroundVolume: (volume: number) => void;
+  activitySummary: NomitaActivitySummary;
+  activeStories: Story[];
 }
 
 export const JournalApp: React.FC<JournalAppProps> = ({
@@ -77,6 +81,8 @@ export const JournalApp: React.FC<JournalAppProps> = ({
   onUploadBackgroundMusic,
   onRemoveBackgroundMusic,
   onPreviewBackgroundVolume,
+  activitySummary,
+  activeStories,
 }) => {
   const currentProfile = profiles[currentUser] || profiles[0];
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
@@ -260,6 +266,8 @@ export const JournalApp: React.FC<JournalAppProps> = ({
               onUploadBackgroundMusic={onUploadBackgroundMusic}
               onRemoveBackgroundMusic={onRemoveBackgroundMusic}
               onPreviewBackgroundVolume={onPreviewBackgroundVolume}
+              activitySummary={activitySummary}
+              activeStories={activeStories}
             />
           ) : activeTab === 'settings' ? (
             <JournalSettings
