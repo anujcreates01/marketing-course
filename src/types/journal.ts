@@ -54,7 +54,7 @@ export interface Post {
   comments: CommentItem[];
 }
 
-export type JournalTab = 'home' | 'feed' | 'write' | 'gallery' | 'timeline' | 'profile' | 'settings';
+export type JournalTab = 'home' | 'feed' | 'write' | 'gallery' | 'timeline' | 'profile' | 'settings' | 'inbox';
 
 export interface ChapterPhoto {
   id: string;
