@@ -4,6 +4,8 @@ import { UserAvatar } from './UserAvatar';
 import { PostCard } from './PostCard';
 import { NomitaBackgroundMusic } from './NomitaBackgroundMusic';
 import type { BackgroundMusicSettings } from '../services/backgroundMusicService';
+import type { NomitaActivitySummary } from '../services/activityService';
+import type { Story } from '../types/journal';
 
 interface JournalProfileProps {
   profiles: Profile[];
@@ -20,6 +22,8 @@ interface JournalProfileProps {
   onUploadBackgroundMusic: (file: File) => Promise<boolean>;
   onRemoveBackgroundMusic: () => Promise<boolean>;
   onPreviewBackgroundVolume: (volume: number) => void;
+  activitySummary: NomitaActivitySummary;
+  activeStories: Story[];
 }
 
 export const JournalProfile: React.FC<JournalProfileProps> = ({
@@ -37,6 +41,8 @@ export const JournalProfile: React.FC<JournalProfileProps> = ({
   onUploadBackgroundMusic,
   onRemoveBackgroundMusic,
   onPreviewBackgroundVolume,
+  activitySummary,
+  activeStories,
 }) => {
   const currentProfile = profiles[currentUser] || profiles[0];
   const [name, setName] = useState(currentProfile.name);
@@ -148,6 +154,73 @@ export const JournalProfile: React.FC<JournalProfileProps> = ({
           </div>
         </form>
       </div>
+
+      {currentUser === 0 && (
+        <div className="jf-activity-panel">
+          <div className="jf-activity-head">
+            <div>
+              <span className="jf-eyebrow">SHIZUKA ACTIVITY</span>
+              <h4>Last visit & story views</h4>
+            </div>
+            <span className="jf-activity-icon" aria-hidden="true">◉</span>
+          </div>
+
+          <div className="jf-last-seen-card">
+            <span>Last visited</span>
+            <strong>
+              {activitySummary.shizukaLastSeenAt
+                ? new Intl.DateTimeFormat('en-IN', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                    timeZone: 'Asia/Kolkata',
+                  }).format(new Date(activitySummary.shizukaLastSeenAt))
+                : 'No visit recorded yet'}
+            </strong>
+          </div>
+
+          <div className="jf-story-seen-list">
+            {activeStories.filter(story => story.authorProfileId === 0).length ? (
+              activeStories
+                .filter(story => story.authorProfileId === 0)
+                .map(story => {
+                  const receipt = activitySummary.storyViews[story.id];
+                  return (
+                    <div className="jf-story-seen-row" key={story.id}>
+                      <div className="jf-story-seen-thumb">
+                        {story.mediaType === 'video'
+                          ? <video src={story.src} muted preload="metadata" playsInline />
+                          : <img src={story.src} alt="" draggable={false} />}
+                      </div>
+                      <div className="jf-story-seen-copy">
+                        <strong>{story.caption || 'Your story'}</strong>
+                        <small>
+                          {receipt
+                            ? `Seen by Shizuka · ${new Intl.DateTimeFormat('en-IN', {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                                timeZone: 'Asia/Kolkata',
+                              }).format(new Date(receipt.viewedAt))}`
+                            : 'Not seen by Shizuka yet'}
+                        </small>
+                      </div>
+                      <span className={`jf-seen-badge ${receipt ? 'seen' : 'unseen'}`}>
+                        {receipt ? '✓ Seen' : '○ Not seen'}
+                      </span>
+                    </div>
+                  );
+                })
+            ) : (
+              <div className="jf-activity-empty">You do not have an active 24-hour story right now.</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {currentUser === 1 && (
+        <div className="jf-activity-notice">
+          Activity status is on: when you open a story or visit this profile, that activity can be shown to Nomita.
+        </div>
+      )}
 
       {currentUser === 0 && (
         <NomitaBackgroundMusic
