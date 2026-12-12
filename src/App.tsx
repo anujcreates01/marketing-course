@@ -6,6 +6,7 @@ import { storiesService } from './services/supabaseStoriesService';
 import { backgroundMusicService, type BackgroundMusicSettings } from './services/backgroundMusicService';
 import { jamendoStreamUrl } from './services/jamendoMusic';
 import { clearLegacyStoredAuthSession, getSharedAuthEmail, getSupabaseClient } from './lib/supabase';
+import { activityService, type NomitaActivitySummary } from './services/activityService';
 import { PasswordGate } from './components/PasswordGate';
 import { ProfilePicker } from './components/ProfilePicker';
 import { ParticleLayer } from './components/ParticleLayer';
@@ -32,6 +33,7 @@ export default function App() {
   const [stories, setStories] = useState<Story[]>([]);
   const [backgroundMusic, setBackgroundMusic] = useState<BackgroundMusicSettings>({ volume: 0.35 });
   const [backgroundMuted, setBackgroundMuted] = useState(false);
+  const [activitySummary, setActivitySummary] = useState<NomitaActivitySummary>({ storyViews: {} });
   const [isAddChapterOpen, setIsAddChapterOpen] = useState(false);
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
   const [activeTab, setActiveTab] = useState<JournalTab>('home');
@@ -120,6 +122,15 @@ export default function App() {
   };
 
   const handleSelectProfile = (id: number) => {
+    void activityService.recordProfileVisit(id).catch(error => {
+      console.warn('Could not record profile visit:', error);
+    });
+    if (id === 0) {
+      const nomitaStoryIds = stories.filter(story => story.authorProfileId === 0).map(story => story.id);
+      void activityService.loadNomitaSummary(nomitaStoryIds)
+        .then(setActivitySummary)
+        .catch(error => console.warn('Could not load activity summary:', error));
+    }
     setBackgroundMuted(false);
     if (backgroundAudioRef.current && (backgroundMusic.trackId || backgroundMusic.playbackUrl)) {
       backgroundAudioRef.current.muted = false;
@@ -288,6 +299,13 @@ export default function App() {
       showToast(error instanceof Error ? error.message : 'Story could not be published.');
       return false;
     }
+  };
+
+  const handleStoryViewed = (story: Story) => {
+    if (currentUser !== 1 || story.authorProfileId !== 0) return;
+    void activityService.markStoryViewed(story.id, currentUser).catch(error => {
+      console.warn('Could not save story view:', error);
+    });
   };
 
   const handleDeleteStory = async (id: string): Promise<boolean> => {
@@ -485,6 +503,7 @@ export default function App() {
             currentUser={currentUser}
             onAddStory={handleAddStory}
             onDeleteStory={handleDeleteStory}
+            onStoryViewed={handleStoryViewed}
             onShowToast={showToast}
           />
 
@@ -536,6 +555,8 @@ export default function App() {
             onUploadBackgroundMusic={handleUploadBackgroundMusic}
             onRemoveBackgroundMusic={handleRemoveBackgroundMusic}
             onPreviewBackgroundVolume={handlePreviewBackgroundVolume}
+            activitySummary={activitySummary}
+            activeStories={stories}
           />
         </main>
 
